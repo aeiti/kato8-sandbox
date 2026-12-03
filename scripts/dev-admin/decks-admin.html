@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Pitch Decks Admin</title>
+  <style>
+    :root {
+      --cobalt: #1b1b26;
+      --cobalt-2: #24243a;
+      --panel: #ffffff;
+      --ink: #1b1b26;
+      --muted: #6b6b7b;
+      --line: #e3e3ec;
+      --pink: #e6738a;
+      --pink-ink: #b23c56;
+      --green: #2f9e6f;
+      --amber: #c98a1a;
+      --radius: 12px;
+      --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f4f8; color: var(--ink); font-family: var(--font); line-height: 1.5; }
+    a { color: var(--pink-ink); }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--cobalt); color: #fff;
+      padding: 14px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    }
+    .topbar h1 { font-size: 17px; margin: 0; font-weight: 700; }
+    .topbar .spacer { flex: 1; }
+    .topbar a.crosslink { color: #cdd3e6; font-size: 13px; text-decoration: none; border: 1px solid #3a3a52; padding: 5px 10px; border-radius: 8px; }
+    .topbar a.crosslink:hover { background: var(--cobalt-2); }
+
+    .seg { display: inline-flex; border: 1px solid #3a3a52; border-radius: 8px; overflow: hidden; }
+    .seg button { appearance: none; border: 0; background: transparent; color: #cdd3e6; font: inherit; font-size: 13px; font-weight: 600; padding: 5px 12px; cursor: pointer; }
+    .seg button.on { background: var(--pink); color: #fff; }
+    .seg button:disabled { opacity: 0.4; cursor: default; }
+
+    .btn {
+      appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink);
+      font: inherit; font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 8px; cursor: pointer;
+      text-decoration: none; display: inline-block;
+    }
+    .btn:hover { border-color: #c7c7d6; }
+    .btn--sm { padding: 4px 9px; font-size: 12px; }
+    .btn--primary { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .btn--primary:hover { background: var(--pink-ink); border-color: var(--pink-ink); }
+    .btn--danger { color: #b3352f; border-color: #e7c3c1; }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 24px 60px; }
+    .banner { background: #fff7e6; border: 1px solid #f0d9a8; color: #6d4c0f; border-radius: var(--radius); padding: 12px 16px; font-size: 13px; margin-bottom: 18px; }
+    .banner code, .hint code { font-family: var(--mono); font-size: 12px; background: rgba(0,0,0,0.05); padding: 1px 5px; border-radius: 4px; }
+
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+    .card + .card { margin-top: 18px; }
+    .card__head { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .card__head h2 { font-size: 14px; margin: 0; }
+    .card__head .spacer { flex: 1; }
+    .card__body { padding: 16px; }
+
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input[type=text], input[type=search] {
+      width: 100%; font: inherit; font-size: 13px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink);
+    }
+    .newform { display: grid; grid-template-columns: 2fr 1.2fr 1.2fr auto; gap: 10px; align-items: end; }
+    @media (max-width: 860px) { .newform { grid-template-columns: 1fr; } }
+    .hint { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+
+    .created { margin-top: 14px; background: #eef8f3; border: 1px solid #bfe3d1; border-radius: 10px; padding: 12px 14px; display: none; }
+    .created.show { display: block; }
+    .created .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .created .url { font-family: var(--mono); font-size: 13px; word-break: break-all; flex: 1; min-width: 0; }
+
+    .deck { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
+    .deck__head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fafafd; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .deck__title { font-weight: 700; font-size: 14px; }
+    .deck__head .spacer { flex: 1; }
+    .link { display: grid; grid-template-columns: minmax(140px, 1fr) 70px 92px minmax(0, 2fr) auto; gap: 10px; align-items: center; padding: 9px 12px; font-size: 13px; }
+    .link + .link { border-top: 1px solid var(--line); }
+    .link.off { background: #fbfbfc; }
+    .link.off .note, .link.off .url { opacity: 0.55; }
+    @media (max-width: 860px) { .link { grid-template-columns: 1fr auto; } .link .url { grid-column: 1 / -1; } }
+    .note { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .note.none { color: var(--muted); font-weight: 400; font-style: italic; }
+    .pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-align: center; }
+    .pill.on { background: #e3f4ec; color: var(--green); }
+    .pill.off { background: #eee; color: var(--muted); }
+    .date { color: var(--muted); font-size: 12px; }
+    .url { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .editrow { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; padding: 10px 12px; background: #fff8fa; border-top: 1px solid var(--line); }
+
+    .empty { color: var(--muted); font-size: 13px; padding: 20px 4px; text-align: center; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--cobalt); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity 0.2s; z-index: 40; max-width: 80vw; pointer-events: none; }
+    .toast.show { opacity: 1; }
+    .toast.err { background: #7a2b2b; }
+    .busy { opacity: 0.6; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>📊 Pitch Decks Admin</h1>
+    <div class="seg" role="group" aria-label="Link store">
+      <button id="store-live" title="The links investors use">Live</button>
+      <button id="store-local" title="wrangler dev's local store, for trying things out">Local</button>
+    </div>
+    <span class="spacer"></span>
+    <a class="crosslink" href="/__admin">← Home &amp; Components panel</a>
+    <a class="crosslink" href="/__bios">🃏 Studio Bios</a>
+  </div>
+
+  <div class="wrap">
+    <div class="banner" id="banner" style="display:none"></div>
+
+    <div class="card">
+      <div class="card__head"><h2>New link</h2></div>
+      <div class="card__body">
+        <form class="newform" id="newform" autocomplete="off">
+          <div class="field">
+            <label for="f-slides">Google Slides link</label>
+            <input type="text" id="f-slides" placeholder="https://docs.google.com/presentation/d/…" required />
+          </div>
+          <div class="field">
+            <label for="f-title">Title (shown on the page)</label>
+            <input type="text" id="f-title" placeholder="Seed round" required maxlength="200" />
+          </div>
+          <div class="field">
+            <label for="f-note">Who it's for (only you see this)</label>
+            <input type="text" id="f-note" placeholder="Jane, Acme Ventures" maxlength="300" />
+          </div>
+          <button class="btn btn--primary" type="submit" id="create">Create link</button>
+        </form>
+        <p class="hint">In Slides, set <b>Share → General access</b> to <b>Anyone with the link: Viewer</b>, or the page shows a Google error.
+          Each link is separate: make one per investor so you can switch them off one at a time.</p>
+        <div class="created" id="created">
+          <div class="row">
+            <span class="url" id="created-url"></span>
+            <button class="btn btn--sm btn--primary" id="created-copy">Copy</button>
+            <a class="btn btn--sm" id="created-open" target="_blank" rel="noopener noreferrer">Open ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__head">
+        <h2 id="list-title">Links</h2>
+        <span class="spacer"></span>
+        <input type="search" id="filter" placeholder="Filter by title or who it's for" style="max-width:260px" />
+        <button class="btn btn--sm" id="refresh">Refresh</button>
+      </div>
+      <div class="card__body" id="list"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id)
+  const state = { info: null, store: null, decks: [], editing: null }
+
+  function el(tag, props = {}, ...kids) {
+    const n = document.createElement(tag)
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') n.className = v
+      else if (k === 'text') n.textContent = v
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v)
+      else n.setAttribute(k, v)
+    }
+    for (const kid of kids) if (kid != null) n.append(kid)
+    return n
+  }
+
+  let toastTimer
+  function toast(msg, err = false) {
+    const t = $('toast')
+    t.textContent = msg
+    t.className = 'toast show' + (err ? ' err' : '')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => (t.className = 'toast'), err ? 6000 : 2500)
+  }
+
+  async function api(method, path, body) {
+    const sep = path.includes('?') ? '&' : '?'
+    const res = await fetch(`/__decks/api${path}${sep}store=${state.store}`, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+    return data
+  }
+
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast('Link copied')
+    } catch {
+      prompt('Copy this link:', text)
+    }
+  }
+
+  function setStore(store) {
+    state.store = store
+    try { localStorage.setItem('decks-store', store) } catch {}
+    $('store-live').classList.toggle('on', store === 'live')
+    $('store-local').classList.toggle('on', store === 'local')
+    $('list-title').textContent = store === 'live' ? 'Live links' : 'Local links (testing only)'
+    const b = $('banner')
+    if (!state.info.liveReady) {
+      b.style.display = ''
+      b.innerHTML = 'The live link store isn\'t set up yet, so you\'re working in the <b>Local</b> store. ' +
+        'Local links only open while <code>npm run dev</code> is running in <code>workers/pitch-decks</code>. ' +
+        'Setup steps are in <code>workers/pitch-decks/README.md</code>.'
+    } else if (store === 'local') {
+      b.style.display = ''
+      b.innerHTML = 'You\'re in the <b>Local</b> store. These links aren\'t real; switch to <b>Live</b> for links to send.'
+    } else {
+      b.style.display = 'none'
+    }
+    $('created').classList.remove('show')
+    load()
+  }
+
+  async function load() {
+    $('list').classList.add('busy')
+    try {
+      state.decks = await api('GET', '/decks')
+      render()
+    } catch (err) {
+      $('list').replaceChildren(el('div', { class: 'empty', text: err.message }))
+    } finally {
+      $('list').classList.remove('busy')
+    }
+  }
+
+  function slidesUrl(id) {
+    return `https://docs.google.com/presentation/d/${id}/edit`
+  }
+
+  function render() {
+    const q = $('filter').value.trim().toLowerCase()
+    const shown = state.decks.filter((d) => !q || `${d.title} ${d.note}`.toLowerCase().includes(q))
+    if (shown.length === 0) {
+      $('list').replaceChildren(el('div', { class: 'empty', text: state.decks.length ? 'No links match.' : 'No links yet. Create one above.' }))
+      return
+    }
+    // Group links by the deck they show (newest link first within each).
+    const groups = new Map()
+    for (const d of shown) {
+      if (!groups.has(d.slides)) groups.set(d.slides, [])
+      groups.get(d.slides).push(d)
+    }
+    const out = []
+    for (const [slides, links] of groups) {
+      const live = links.filter((l) => !l.disabled).length
+      out.push(el('div', { class: 'deck' },
+        el('div', { class: 'deck__head' },
+          el('span', { class: 'deck__title', text: links[0].title }),
+          el('span', { class: 'date', text: `${links.length} link${links.length === 1 ? '' : 's'}, ${live} on` }),
+          el('span', { class: 'spacer' }),
+          el('a', { class: 'btn btn--sm', href: slidesUrl(slides), target: '_blank', rel: 'noopener noreferrer', text: 'Edit in Slides ↗' }),
+          el('button', { class: 'btn btn--sm', text: '+ Link for another investor', onclick: () => prefill(links[0]) }),
+        ),
+        ...links.flatMap(renderLink),
+      ))
+    }
+    $('list').replaceChildren(...out)
+  }
+
+  function renderLink(d) {
+    const row = el('div', { class: 'link' + (d.disabled ? ' off' : '') },
+      el('span', { class: 'note' + (d.note ? '' : ' none'), text: d.note || 'no note', title: d.note || '' }),
+      el('span', { class: 'pill ' + (d.disabled ? 'off' : 'on'), text: d.disabled ? 'Off' : 'On' }),
+      el('span', { class: 'date', text: (d.created || '').slice(0, 10) }),
+      el('span', { class: 'url', text: d.url, title: d.url }),
+      el('div', { class: 'acts' },
+        el('button', { class: 'btn btn--sm btn--primary', text: 'Copy', onclick: () => copy(d.url) }),
+        el('a', { class: 'btn btn--sm', href: d.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗' }),
+        el('button', { class: 'btn btn--sm', text: d.disabled ? 'Turn on' : 'Turn off', onclick: (e) => toggle(d, e.target) }),
+        el('button', { class: 'btn btn--sm', text: 'Edit', onclick: () => { state.editing = state.editing === d.code ? null : d.code; render() } }),
+        el('button', { class: 'btn btn--sm btn--danger', text: 'Delete', onclick: (e) => remove(d, e.target) }),
+      ),
+    )
+    if (state.editing !== d.code) return [row]
+    const title = el('input', { type: 'text', value: d.title, maxlength: '200', 'aria-label': 'Title' })
+    const note = el('input', { type: 'text', value: d.note || '', maxlength: '300', 'aria-label': "Who it's for", placeholder: "Who it's for" })
+    const save = el('button', { class: 'btn btn--sm btn--primary', text: 'Save', onclick: async () => {
+      save.disabled = true
+      try {
+        await api('PATCH', `/decks/${d.code}`, { title: title.value, note: note.value })
+        state.editing = null
+        toast('Saved')
+        await load()
+      } catch (err) { toast(err.message, true); save.disabled = false }
+    } })
+    const cancel = el('button', { class: 'btn btn--sm', text: 'Cancel', onclick: () => { state.editing = null; render() } })
+    return [row, el('div', { class: 'editrow' }, title, note, save, cancel)]
+  }
+
+  function prefill(d) {
+    $('f-slides').value = slidesUrl(d.slides)
+    $('f-title').value = d.title
+    $('f-note').value = ''
+    $('f-note').focus()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  async function toggle(d, btn) {
+    btn.disabled = true
+    try {
+      await api('PATCH', `/decks/${d.code}`, { disabled: !d.disabled })
+      toast(d.disabled ? 'Link turned on' : 'Link turned off (takes up to a minute everywhere)')
+      await load()
+    } catch (err) { toast(err.message, true); btn.disabled = false }
+  }
+
+  async function remove(d, btn) {
+    const who = d.note ? ` for ${d.note}` : ''
+    if (!confirm(`Delete the "${d.title}" link${who}?\n\nThis can't be undone: the link stops working for good. Use "Turn off" instead if you might want it back.`)) return
+    btn.disabled = true
+    try {
+      await api('DELETE', `/decks/${d.code}`)
+      toast('Link deleted')
+      await load()
+    } catch (err) { toast(err.message, true); btn.disabled = false }
+  }
+
+  $('newform').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const btn = $('create')
+    btn.disabled = true
+    btn.textContent = 'Creating…'
+    try {
+      const d = await api('POST', '/decks', { slides: $('f-slides').value, title: $('f-title').value, note: $('f-note').value })
+      $('created-url').textContent = d.url
+      $('created-open').href = d.url
+      $('created-copy').onclick = () => copy(d.url)
+      $('created').classList.add('show')
+      $('f-note').value = ''
+      copy(d.url)
+      await load()
+    } catch (err) {
+      toast(err.message, true)
+    } finally {
+      btn.disabled = false
+      btn.textContent = 'Create link'
+    }
+  })
+
+  $('filter').addEventListener('input', render)
+  $('refresh').addEventListener('click', load)
+  $('store-live').addEventListener('click', () => setStore('live'))
+  $('store-local').addEventListener('click', () => setStore('local'))
+
+  ;(async () => {
+    try {
+      state.info = await fetch('/__decks/api/info').then((r) => r.json())
+    } catch {
+      state.info = { liveReady: false }
+    }
+    $('store-live').disabled = !state.info.liveReady
+    let saved = null
+    try { saved = localStorage.getItem('decks-store') } catch {}
+    setStore(state.info.liveReady ? (saved === 'local' ? 'local' : 'live') : 'local')
+  })()
+</script>
+</body>
+</html>

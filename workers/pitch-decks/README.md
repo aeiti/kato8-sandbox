@@ -20,11 +20,26 @@ How the links stay private:
 - No log-ins. Anyone who has a link can open it, so treat the link like the
   deck itself.
 
+## Admin panel
+
+The easiest way to manage links: run `npm run dev` in the sandbox root and
+open <http://localhost:5173/__decks> (also linked from `/__admin` and
+`/__bios`). From there you can create a link, copy or open it, turn it off
+and on, edit its title or note, and delete it. Links are grouped by deck,
+and **+ Link for another investor** pre-fills the form for that deck.
+
+There's no Push: changes go straight to Cloudflare KV. The **Live / Local**
+switch picks the real links or `wrangler dev`'s local store for testing.
+The panel is dev-only (`scripts/dev-admin/decks-plugin.mjs`) and never
+part of the built site.
+
+The terminal commands below do the same things.
+
 ## Adding a deck
 
 1. In Google Slides, click **Share** and set **General access** to **Anyone
    with the link: Viewer**. Without this the page shows a Google error.
-2. Create the link:
+2. Create the link (or use the admin panel):
 
    ```bash
    cd workers/pitch-decks

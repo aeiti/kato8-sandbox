@@ -5,6 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { devAdmin } from './scripts/dev-admin/plugin.mjs'
 import { devBiosAdmin } from './scripts/dev-admin/bios-plugin.mjs'
+import { devDecksAdmin } from './scripts/dev-admin/decks-plugin.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -79,7 +80,7 @@ function copyRecursive(src, dest) {
 
 export default defineConfig({
   // devAdmin() is `apply: 'serve'` — dev server only, never in a build.
-  plugins: [react(), externalSiteAssets(), devAdmin(), devBiosAdmin()],
+  plugins: [react(), externalSiteAssets(), devAdmin(), devBiosAdmin(), devDecksAdmin()],
   base,
   build: {
     outDir: 'docs',
