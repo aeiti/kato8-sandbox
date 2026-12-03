@@ -1,0 +1,14 @@
+{
+  "name": "kato8-pitch-decks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "deck": "node scripts/deck.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "4.149.0"
+  }
+}
