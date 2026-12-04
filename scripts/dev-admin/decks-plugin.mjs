@@ -94,6 +94,11 @@ export function devDecksAdmin() {
           const liveReady = kv.liveConfigured()
           const store = new URLSearchParams(query).get('store')
           const opts = { local: store ? store === 'local' : !liveReady }
+          // Local links point at wrangler dev on the same machine as this server,
+          // addressed the way the browser reached the panel (so they work from
+          // a phone on the LAN too).
+          const host = (req.headers.host || '').replace(/:\d+$/, '')
+          if (host && host !== 'localhost') opts.localBase = `http://${host}:8787`
 
           if (req.method === 'GET' && url === '/api/info') {
             return sendJson(res, 200, { liveReady, liveUrl: kv.LIVE_URL, localUrl: kv.LOCAL_URL })

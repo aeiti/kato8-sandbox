@@ -22,7 +22,9 @@ export const LIVE_URL = process.env.DECK_BASE_URL || 'https://kato8-pitch-decks.
 export const LOCAL_URL = 'http://127.0.0.1:8787'
 const PLACEHOLDER_ID = 'REPLACE_WITH_NAMESPACE_ID'
 
-export const baseUrl = ({ local }) => (local ? LOCAL_URL : LIVE_URL)
+// opts.localBase overrides LOCAL_URL, e.g. when the panel is opened from
+// another device and 127.0.0.1 would point at that device.
+export const baseUrl = ({ local, localBase }) => (local ? localBase || LOCAL_URL : LIVE_URL)
 export const linkFor = (code, opts) => `${baseUrl(opts)}/d/${code}`
 
 /** True once wrangler.toml points at a real namespace (i.e. after setup). */
