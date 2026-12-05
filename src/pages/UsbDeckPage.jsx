@@ -447,7 +447,7 @@ export default function UsbDeckPage() {
           <header className="kick"><span>WHO’S BUILDING IT · 17</span><span className="dim">THE TEAM</span></header>
           <h2 className="display reveal">Veterans of the games we grew up on.</h2>
           <ul className="people">
-            <li className="reveal"><h3>[ Founder ]</h3><span className="role">CREATIVE DIRECTOR</span><p className="dim">Bio to come: shipped credits and a one-line point of view.</p></li>
+            <li className="reveal"><h3>[ Terry Teng ]</h3><span className="role">FOUNDER &amp; CEO</span><p>With over 13 years in tech and gaming, Terry has made it his mission to change the culture and landscape of the video game industry. Previous experience at Google, Meta, Riot Games, Xsolla, and more.</p></li>
             <li className="reveal"><h3>[ Game Director ]</h3><span className="role">DESIGN — COMBAT &amp; SYSTEMS</span><p>Pride St. Clair brings AAA experience.</p></li>
             <li className="reveal"><h3>[ Hailey Dawn Hebden ]</h3><span className="role">ART DIRECTION</span><p>Hailey is a concept and sequential artist with a BFA from the Savannah College of Art and Design. She has a published comic series that has been running for 2 years, multiple book illustrations, and 8 years of design and branding experience.</p></li>
             <li className="reveal"><h3>[ Tech Director ]</h3><span className="role">ENGINEERING</span><p className="dim">Bio to come. Built the Unity 2D pipeline for the vertical slice.</p></li>
