@@ -1,0 +1,410 @@
+/**
+ * Read and write decks and links in the Worker's KV namespaces through its
+ * own wrangler (and its login). Used by the CLI (scripts/deck.mjs) and the
+ * sandbox's dev-only /__decks panel (scripts/dev-admin/decks-plugin.mjs).
+ * Storage layout: src/deck.js.
+ *
+ * Every function takes { local }: true targets `wrangler dev`'s local store
+ * (.wrangler/state), false the live namespaces. { localBase } overrides the
+ * address printed for local links.
+ */
+
+import { execFile } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import {
+  CODE_RE,
+  DECK_ID_RE,
+  MAX_PAGES,
+  MAX_SITE_BYTES,
+  MAX_SITE_FILE_BYTES,
+  MAX_SITE_FILES,
+  SITE_ENTRY,
+  deckKind,
+  deckSummary,
+  fileKey,
+  imageKey,
+  isSitePath,
+  manifestKey,
+  slugify,
+} from '../src/deck.js'
+import { convertToSlides } from './convert.mjs'
+
+const run = promisify(execFile)
+
+export const WORKER_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+export const LIVE_URL = process.env.DECK_BASE_URL || 'https://kato8-pitch-decks.kato8-investor-contact.workers.dev'
+export const LOCAL_URL = 'http://127.0.0.1:8787'
+const THUMBS = path.join(WORKER_DIR, '.cache', 'thumbs')
+
+export const baseUrl = ({ local, localBase }) => (local ? localBase || LOCAL_URL : LIVE_URL)
+export const linkFor = (code, opts) => `${baseUrl(opts)}/d/${code}`
+
+/** True once wrangler.toml points at real namespaces (i.e. after setup). */
+export function liveConfigured() {
+  return !fs.readFileSync(path.join(WORKER_DIR, 'wrangler.toml'), 'utf8').includes('REPLACE_WITH_')
+}
+
+async function wrangler({ local }, binding, ...args) {
+  const bin = path.join(WORKER_DIR, 'node_modules', '.bin', 'wrangler')
+  if (!fs.existsSync(bin)) throw new Error('wrangler isn\'t installed: run `npm install` in workers/pitch-decks.')
+  if (!local && !liveConfigured()) {
+    throw new Error('The live store isn\'t set up yet (see workers/pitch-decks/README.md, "Setup").')
+  }
+  try {
+    const { stdout } = await run(bin, [...args, '--binding', binding, local ? '--local' : '--remote'], {
+      cwd: WORKER_DIR,
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 600_000,
+    })
+    return stdout
+  } catch (err) {
+    const msg = String(err.stderr || err.message).split('\n').find((l) => /error|✘/i.test(l)) || err.message
+    throw new Error(`wrangler: ${msg.trim()}`)
+  }
+}
+
+/** Value and metadata are the same JSON, so listing needs one call. */
+async function putJson(opts, binding, key, value) {
+  const json = JSON.stringify(value)
+  if (Buffer.byteLength(json) > 1000) throw new Error('Too much text: shorten the title or note.')
+  await wrangler(opts, binding, 'kv', 'key', 'put', key, json, '--metadata', json)
+}
+
+/**
+ * A deck's manifest: the full JSON value (with a site's file list), unlike
+ * the summary listDecks reads from metadata. The value goes through a file,
+ * since a big site's file list is too long for a command line.
+ */
+async function putManifest(opts, manifest) {
+  const meta = JSON.stringify(deckSummary(manifest))
+  if (Buffer.byteLength(meta) > 1000) throw new Error('Too much text: shorten the title.')
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kato8-kv-'))
+  try {
+    const file = path.join(tmp, 'manifest.json')
+    fs.writeFileSync(file, JSON.stringify(manifest))
+    await wrangler(opts, 'SLIDES', 'kv', 'key', 'put', manifestKey(manifest.id), '--path', file, '--metadata', meta)
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
+async function readManifest(id, opts) {
+  const out = await wrangler(opts, 'SLIDES', 'kv', 'key', 'get', manifestKey(id), '--text')
+  const start = out.indexOf('{')
+  if (start === -1) return null // wrangler prints "Value not found"
+  return JSON.parse(out.slice(start))
+}
+
+async function listKeys(opts, binding, prefix) {
+  const out = await wrangler(opts, binding, 'kv', 'key', 'list', ...(prefix ? ['--prefix', prefix] : []))
+  return JSON.parse(out.slice(out.indexOf('[')))
+}
+
+/** Write or delete many keys in as few wrangler calls as possible. */
+async function bulk(opts, binding, verb, items, maxBytes = 40 * 1024 * 1024) {
+  if (!items.length) return
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kato8-kv-'))
+  try {
+    let batch = []
+    let size = 0
+    const flush = async () => {
+      if (!batch.length) return
+      const file = path.join(tmp, `${verb}.json`)
+      fs.writeFileSync(file, JSON.stringify(batch))
+      await wrangler(opts, binding, 'kv', 'bulk', verb, file, ...(verb === 'delete' ? ['--force'] : []))
+      batch = []
+      size = 0
+    }
+    for (const item of items) {
+      const n = typeof item === 'string' ? item.length : item.value.length
+      if (size + n > maxBytes) await flush()
+      batch.push(item)
+      size += n
+    }
+    await flush()
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
+const cleanText = (s, max) => String(s ?? '').trim().slice(0, max)
+
+// ── Decks ────────────────────────────────────────────────────────────────
+
+/**
+ * All decks, by title, as summaries (src/deck.js, deckSummary):
+ * slides { id, title, kind, pages, width, height, version, updated, source },
+ * site { id, title, kind, fileCount, version, updated, source }. Decks from
+ * before kinds existed have no `kind` (they're slides).
+ */
+export async function listDecks(opts) {
+  const rows = await listKeys(opts, 'SLIDES', 'deck:')
+  return rows.map((r) => r.metadata).filter(Boolean).sort((a, b) => a.title.localeCompare(b.title))
+}
+
+/** The full manifest of a deck (see readManifest), or an error. */
+async function getDeck(id, opts) {
+  if (!DECK_ID_RE.test(id ?? '')) throw new Error('Not a deck id.')
+  const deck = await readManifest(id, opts)
+  if (!deck) throw new Error(`No deck "${id}".`)
+  return deck
+}
+
+/**
+ * The id and previous manifest for an upload: a new id from the title, or
+ * an existing deck (of either kind) getting a new version.
+ */
+async function resolveTarget({ title, deck: deckId }, opts) {
+  if (deckId) {
+    if (!DECK_ID_RE.test(deckId)) throw new Error('Not a deck id.')
+    const previous = await readManifest(deckId, opts)
+    if (!previous) throw new Error(`No deck "${deckId}" to update.`)
+    return { id: deckId, previous, title: cleanText(title, 200) || previous.title }
+  }
+  title = cleanText(title, 200)
+  if (!title) throw new Error('A title is required (it\'s shown on the page).')
+  const decks = await listDecks(opts)
+  const base = slugify(title)
+  let id = base
+  for (let i = 2; decks.some((d) => d.id === id); i++) id = `${base}-${i}`
+  return { id, previous: null, title }
+}
+
+/** After a manifest swap: delete the version it replaced (either kind). */
+async function removePrevious(previous, opts, onStep) {
+  if (!previous) return
+  onStep('Removing the previous version…')
+  await deleteVersionKeys(previous, opts)
+  fs.rmSync(thumbPath(previous), { force: true })
+}
+
+/**
+ * Convert a deck file to slides and store it. Without `deck`, makes a new
+ * deck (id from the title). With `deck`, replaces that deck's slides with
+ * a new version: every link to it shows the new slides straight away.
+ */
+export async function uploadDeck({ file, title, deck: deckId, source }, opts, onStep = () => {}) {
+  const target = await resolveTarget({ title, deck: deckId }, opts)
+  const { id, previous } = target
+  title = target.title
+
+  onStep('Converting slides (PowerPoint may open briefly)…')
+  const slides = await convertToSlides(file)
+  try {
+    if (slides.pages > MAX_PAGES) throw new Error(`That deck has ${slides.pages} slides; the limit is ${MAX_PAGES}.`)
+    const version = Date.now().toString(36)
+
+    onStep(`Uploading ${slides.pages} slides…`)
+    await bulk(
+      opts,
+      'SLIDES',
+      'put',
+      slides.files.map((f, i) => ({ key: imageKey(id, version, i + 1), value: fs.readFileSync(f).toString('base64'), base64: true })),
+    )
+
+    const manifest = {
+      id,
+      title,
+      kind: 'slides',
+      pages: slides.pages,
+      width: slides.width,
+      height: slides.height,
+      version,
+      updated: new Date().toISOString(),
+      source: cleanText(source || path.basename(file), 120),
+    }
+    // The swap: links switch to the new slides here.
+    await putManifest(opts, manifest)
+
+    fs.mkdirSync(THUMBS, { recursive: true })
+    fs.copyFileSync(slides.files[0], thumbPath(manifest))
+
+    await removePrevious(previous, opts, onStep)
+    return deckSummary(manifest)
+  } finally {
+    slides.cleanup()
+  }
+}
+
+/** Delete one version's slide images or site files, from its full manifest. */
+async function deleteVersionKeys(deck, opts) {
+  const keys =
+    deckKind(deck) === 'site'
+      ? (Array.isArray(deck.files) ? deck.files : []).map((f) => fileKey(deck.id, deck.version, f))
+      : Array.from({ length: deck.pages || 0 }, (_, i) => imageKey(deck.id, deck.version, i + 1))
+  await bulk(opts, 'SLIDES', 'delete', keys)
+}
+
+// ── Website decks ────────────────────────────────────────────────────────
+
+const SITE_THUMBS = ['thumbnail.jpg', 'thumbnail.png', 'og.jpg']
+
+/**
+ * Every file of a site folder, as sorted relative paths with their sizes.
+ * Skips dotfiles, dot-folders and node_modules; refuses symlinks (they could
+ * point outside the folder), paths the Worker wouldn't serve, and anything
+ * over the limits in src/deck.js.
+ */
+export function collectSite(dir) {
+  const root = path.resolve(dir)
+  if (!fs.statSync(root, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`Not a folder: ${dir}`)
+  const files = []
+  let total = 0
+  const walk = (rel) => {
+    for (const ent of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
+      if (ent.name.startsWith('.') || ent.name === 'node_modules') continue
+      const p = rel ? `${rel}/${ent.name}` : ent.name
+      if (ent.isSymbolicLink()) throw new Error(`${p} is a symlink; copy the real file into the folder instead.`)
+      if (ent.isDirectory()) {
+        walk(p)
+        continue
+      }
+      if (!ent.isFile()) continue
+      if (!isSitePath(p)) {
+        throw new Error(`Can't upload "${p}": use only letters, digits, ".", "_", "-" and "/" in file names (no spaces), 200 characters at most.`)
+      }
+      const size = fs.statSync(path.join(root, p)).size
+      if (size > MAX_SITE_FILE_BYTES) throw new Error(`${p} is too large (25 MB limit per file).`)
+      total += size
+      if (total > MAX_SITE_BYTES) throw new Error('The site is too large (100 MB limit).')
+      files.push({ path: p, size })
+      if (files.length > MAX_SITE_FILES) throw new Error(`The site has more than ${MAX_SITE_FILES} files.`)
+    }
+  }
+  walk('')
+  if (!files.some((f) => f.path === SITE_ENTRY)) throw new Error(`The folder needs an ${SITE_ENTRY} at its top level.`)
+  files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  return { root, files, total }
+}
+
+/**
+ * Upload a static website folder as a deck. Without `deck`, makes a new deck
+ * (id from the title). With `deck`, replaces that deck (website or slides)
+ * with this site as a new version: every link to it switches at once.
+ */
+export async function uploadSite({ dir, title, deck: deckId, source }, opts, onStep = () => {}) {
+  onStep('Reading the site folder…')
+  const site = collectSite(dir)
+  const target = await resolveTarget({ title, deck: deckId }, opts)
+  const { id, previous } = target
+  const version = Date.now().toString(36)
+
+  onStep(`Uploading ${site.files.length} files…`)
+  await bulk(
+    opts,
+    'SLIDES',
+    'put',
+    site.files.map((f) => ({
+      key: fileKey(id, version, f.path),
+      value: fs.readFileSync(path.join(site.root, f.path)).toString('base64'),
+      base64: true,
+    })),
+  )
+
+  const home = os.homedir()
+  const shown = site.root.startsWith(home + path.sep) ? `~${site.root.slice(home.length)}` : site.root
+  const manifest = {
+    id,
+    title: target.title,
+    kind: 'site',
+    entry: SITE_ENTRY,
+    fileCount: site.files.length,
+    files: site.files.map((f) => f.path),
+    version,
+    updated: new Date().toISOString(),
+    source: cleanText(source || shown, 120),
+  }
+  // The swap: links switch to the new site here.
+  await putManifest(opts, manifest)
+
+  const thumb = SITE_THUMBS.find((name) => site.files.some((f) => f.path === name))
+  if (thumb) {
+    fs.mkdirSync(THUMBS, { recursive: true })
+    fs.copyFileSync(path.join(site.root, thumb), thumbPath(manifest))
+  }
+
+  await removePrevious(previous, opts, onStep)
+  return deckSummary(manifest)
+}
+
+export async function renameDeck(id, title, opts) {
+  const deck = await getDeck(id, opts)
+  title = cleanText(title, 200)
+  if (!title) throw new Error('A title is required.')
+  const updated = { ...deck, title }
+  await putManifest(opts, updated)
+  return deckSummary(updated)
+}
+
+/** Delete a deck, its slides or site files, and every link to it. */
+export async function deleteDeck(id, opts) {
+  const deck = await getDeck(id, opts)
+  const links = (await listLinks(opts)).filter((l) => l.deck === id)
+  await bulk(opts, 'DECKS', 'delete', links.map((l) => l.code))
+  await wrangler(opts, 'SLIDES', 'kv', 'key', 'delete', manifestKey(id))
+  await deleteVersionKeys(deck, opts)
+  fs.rmSync(thumbPath(deck), { force: true })
+  return { deck: deckSummary(deck), links: links.length }
+}
+
+/**
+ * Thumbnail saved at upload time, if this machine did the upload: the first
+ * slide, or a site's thumbnail.jpg/thumbnail.png/og.jpg (a PNG keeps its
+ * bytes; the panel sniffs the type).
+ */
+export function thumbPath(deck) {
+  return path.join(THUMBS, `${deck.id}-${deck.version}.jpg`)
+}
+
+// ── Links ────────────────────────────────────────────────────────────────
+
+/** All links, newest first: [{ code, url, deck, note, disabled, created }]. */
+export async function listLinks(opts) {
+  const rows = await listKeys(opts, 'DECKS')
+  return rows
+    .map(({ name, metadata = {} }) => ({ code: name, url: linkFor(name, opts), ...metadata }))
+    .sort((a, b) => String(b.created ?? '').localeCompare(String(a.created ?? '')))
+}
+
+/** A new link to a deck. Each call makes a fresh code. */
+export async function addLink({ deck, note }, opts) {
+  await getDeck(deck, opts)
+  const code = randomBytes(16).toString('base64url')
+  const link = { deck, note: cleanText(note, 300), disabled: false, created: new Date().toISOString() }
+  await putJson(opts, 'DECKS', code, link)
+  return { code, url: linkFor(code, opts), ...link }
+}
+
+/** Change a link's note or on/off state. Keeps its code. */
+export async function updateLink(code, changes, opts) {
+  if (!CODE_RE.test(code ?? '')) throw new Error('Not a link code.')
+  const current = (await listLinks(opts)).find((l) => l.code === code)
+  if (!current) throw new Error('No such link.')
+  const link = {
+    deck: current.deck,
+    note: 'note' in changes ? cleanText(changes.note, 300) : current.note,
+    disabled: 'disabled' in changes ? Boolean(changes.disabled) : Boolean(current.disabled),
+    created: current.created,
+  }
+  await putJson(opts, 'DECKS', code, link)
+  return { code, url: linkFor(code, opts), ...link }
+}
+
+export async function removeLink(code, opts) {
+  if (!CODE_RE.test(code ?? '')) throw new Error('Not a link code.')
+  await wrangler(opts, 'DECKS', 'kv', 'key', 'delete', code)
+}
+
+/** Resolve a full code or unique prefix (for the CLI). */
+export async function findLink(prefix, opts) {
+  if (!prefix) throw new Error('Which link? Pass its code (or the start of it) from `list`.')
+  const matches = (await listLinks(opts)).filter((l) => l.code.startsWith(prefix))
+  if (matches.length === 0) throw new Error(`No link starts with "${prefix}".`)
+  if (matches.length > 1) throw new Error(`"${prefix}" matches ${matches.length} links; use more of the code.`)
+  return matches[0]
+}

@@ -1,0 +1,26 @@
+# Unlisted investor pitch-deck links. See README.md.
+name = "kato8-pitch-decks"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+# The logo, the slide viewer's script and robots.txt. Requests that match no
+# file run the Worker.
+[assets]
+directory = "./public"
+
+# Neither namespace's contents are in this public repo; that's the point.
+# The namespace ids aren't secrets. Layout: src/deck.js.
+
+# Link code -> { deck, note, disabled }.
+[[kv_namespaces]]
+binding = "DECKS"
+id = "REPLACE_WITH_NAMESPACE_ID"
+
+# Deck manifests and slide images.
+[[kv_namespaces]]
+binding = "SLIDES"
+id = "REPLACE_WITH_SLIDES_NAMESPACE_ID"
+
+# View logs (deck + note) in the Cloudflare dashboard.
+[observability]
+enabled = true

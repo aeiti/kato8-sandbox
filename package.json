@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/prerender.mjs",
+    "build": "vite build && node scripts/prerender.mjs && node scripts/check-no-dev-admin.mjs",
     "preview": "vite preview",
     "og:capture": "node scripts/capture-og.mjs"
   },

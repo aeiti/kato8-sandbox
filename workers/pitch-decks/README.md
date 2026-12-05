@@ -1,0 +1,180 @@
+# Pitch-deck Worker
+
+Unlisted links for sharing pitch decks with investors. Each link looks like
+`https://<worker-url>/d/q3Zk8V1nT0bXyR5mW2pLcA` and opens a Kato.8-branded
+slide viewer: arrow keys, swipe, clicking either side of the slide, and full
+screen. There's no download button.
+
+A deck is one of two kinds. **Slides** decks start as PowerPoint (`.pptx`,
+`.ppt`) or PDF files on this Mac. Uploading
+one converts it to slide images (1920 px wide JPEGs) and stores them in
+Cloudflare. Upload a new version later and every link to that deck shows the
+new slides straight away, while each investor keeps the same link.
+**Website** decks are a hand-built static site, served as is behind the same
+kind of link (see [Website decks](#website-decks)).
+
+**Why a Worker and not a page on the site:** this repo and external-site are
+both public on GitHub, so anything committed to either can be found by reading
+the code. Here the decks and links live in two Cloudflare KV namespaces
+(`SLIDES` and `DECKS`; layout in `src/deck.js`), and the repo only holds the
+code that reads them.
+
+How the links stay private:
+
+- Each code is 128 random bits, which is far too many to guess.
+- Nothing links to them, `robots.txt` disallows everything, and every
+  response is marked `noindex`.
+- Slides are only served through a working link. Switching a link off stops
+  its slides loading as well as the page, within about five minutes for
+  anyone who already had them open.
+- A switched-off link, a deleted deck and a link that never existed all show
+  the same "not available" page.
+- No log-ins. Anyone who has a link can open it, so treat the link like the
+  deck itself. They can still screenshot a slide.
+
+## Admin panel
+
+The easiest way to manage everything: run `npm run dev` in the sandbox root
+and open <http://localhost:5173/__decks> (also linked from `/__admin` and
+`/__bios`). There you can upload a deck, upload a new version, rename or
+delete it, and make, copy, switch off, annotate and delete its links. Give
+each investor their own link, so you can switch one off without affecting
+the others.
+
+There's no Push: changes go straight to Cloudflare. The **Live / Local**
+switch picks the real store or `wrangler dev`'s local one for testing. The
+panel is dev-only (`scripts/dev-admin/decks-plugin.mjs`) and never part of a
+built site; `npm run build` fails if it ever is.
+
+The terminal commands below do the same things.
+
+## Converting decks
+
+`scripts/convert.mjs` does it, on this Mac:
+
+- **PowerPoint files** are exported to PDF by Microsoft PowerPoint, which
+  renders fonts and layouts most faithfully. It opens in the background and
+  quits afterwards if it wasn't already running. The first time, macOS asks
+  whether the terminal (or the dev server) may control PowerPoint: allow it.
+- **PDFs** are used as is.
+- Each PDF page becomes a JPEG via `scripts/pdf-to-slides.swift`, using
+  macOS's built-in PDFKit. Nothing to install beyond Xcode's command-line
+  tools (`swift`).
+
+Animations, transitions, videos and speaker notes don't carry over: each
+slide appears as its final state.
+
+## Website decks
+
+A website deck is a folder holding a static site, uploaded file by file into
+KV and served at `/d/<code>/`. The sites live in the private
+`kato8-decks` repo, one folder per deck (`~/GitHub/kato8-decks/<deck-id>/`),
+never in this public one.
+
+```text
+last-light/
+  index.html         required, at the top level: what the link opens
+  style.css
+  script.js
+  assets/hero.webp
+  fonts/ReemKufi-600.woff2   optional: self-hosted fonts
+  thumbnail.jpg      optional: the panel's preview (or thumbnail.png, og.jpg)
+```
+
+- **Use relative URLs** everywhere: `style.css`, `assets/hero.webp`,
+  `../index.html` from a subfolder. A link without the trailing slash
+  redirects to `/d/<code>/` so they resolve. Root-relative (`/style.css`)
+  and absolute URLs to other sites won't work.
+- **File names:** letters, digits, `.`, `_`, `-` and `/` only (no spaces),
+  200 characters at most per path. Dotfiles, dot-folders and `node_modules`
+  are skipped; symlinks are refused.
+- **Limits:** 25 MB per file, 100 MB and 2,000 files per site.
+- **Only uploaded files are served.** Anything else under the link, and
+  every file once the link is switched off, gets the same "not available"
+  page. Pages are never cached; other files for up to five minutes.
+- **Content Security Policy:** pages may load only their own files, plus
+  Google Fonts. In practice:
+  - scripts must be separate `.js` files (`<script src="script.js">`); inline
+    `<script>` blocks and `onclick="…"` attributes are blocked;
+  - styles may be files, `<style>` blocks or `style="…"` attributes;
+  - fonts from Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`)
+    or self-hosted in the folder; no other font or CDN hosts;
+  - images and video from the folder (images also as `data:` URLs); no
+    iframes, embeds or form submissions; `fetch` only to the site's own
+    files.
+- Only a visit to the site's entry page is logged as a view, with the same
+  log line as slides decks.
+
+Upload from the panel (**Upload website deck**, with the folder's path, or
+**Upload website version** on any deck) or the terminal (below). A new
+version replaces the deck, of either kind, for every link at once. The
+panel only accepts folders inside `~/GitHub/kato8-decks` (set
+`DECK_SITES_ROOT` before `npm run dev` to change that).
+
+Each file is one KV write, so mind the free tier's 1,000 writes a day when
+uploading big sites more than once.
+
+## From the terminal
+
+```bash
+cd workers/pitch-decks
+npm install      # first time only
+
+npm run deck -- upload ~/Desktop/v2/Last_Light.pptx --title "Last Light"   # new deck
+npm run deck -- upload ~/Desktop/v2/Last_Light_v14.pptx --deck last-light   # new version
+npm run deck -- upload-site ~/GitHub/kato8-decks/last-light --title "Last Light"   # new website deck
+npm run deck -- upload-site ~/GitHub/kato8-decks/last-light --deck last-light      # new version
+npm run deck -- decks                                    # decks, kind, size, links
+npm run deck -- rename last-light --title "Last Light (Seed)"
+npm run deck -- delete-deck last-light --yes             # deck, slides or files, and its links
+
+npm run deck -- link last-light --note "Jane, Acme Ventures"   # prints the link
+npm run deck -- list                                     # every link, on/off, note
+npm run deck -- disable q3Zk8V                           # code or unique prefix
+npm run deck -- enable q3Zk8V
+npm run deck -- remove q3Zk8V                            # deletes the link for good
+```
+
+The title is shown on a slides deck's page (a website shows its own). The note is only for you: it shows in the
+panel, in `list`, and in the view logs. Add `--local` to any command to use
+the local store.
+
+**Who viewed what:** each page view is logged with the deck and the link's
+note. Check the Cloudflare dashboard under **Workers → kato8-pitch-decks →
+Logs**, or run `npx wrangler tail`.
+
+## Local development
+
+```bash
+npm test         # unit tests, no network
+npm run dev      # Worker on http://127.0.0.1:8787, reading the local store
+```
+
+Run local store commands one at a time: it's a SQLite file, and parallel
+`wrangler` calls fail with `SQLITE_BUSY`.
+
+## Setup (once)
+
+Uses the same Cloudflare account as `workers/investor-contact`.
+
+```bash
+npx wrangler login
+npx wrangler kv namespace create DECKS     # put the printed id in wrangler.toml
+npx wrangler kv namespace create SLIDES    # likewise, for the SLIDES binding
+npm run deploy                             # prints the Worker URL
+```
+
+If the Worker URL differs from `LIVE_URL` in `scripts/kv.mjs`, update it (or
+set `DECK_BASE_URL`) so new links print with the right address. Then upload
+the decks to the live store, from the panel with **Live** selected or with
+the commands above without `--local`.
+
+Free-tier limits that matter: KV allows 1,000 writes a day, and each upload
+writes one key per slide (or site file) plus two. Four decks of about 20 slides use about
+90 writes.
+
+**A kato8studios.com address:** the domain's DNS is at GoDaddy, so the
+Worker can only use its `workers.dev` address for now. If the domain moves to
+Cloudflare DNS, add a custom domain such as `decks.kato8studios.com` in the
+Worker's settings and update `LIVE_URL`. Existing codes keep working on the
+new address.
