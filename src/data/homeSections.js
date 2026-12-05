@@ -40,6 +40,12 @@ export const pages = [
     source: 'src/pages/CrowdfundingGamesPage.jsx',
     description: 'Full-page preview of the crowdfunding games landing plus its six per-game detail pages (main-section layout, placeholder content). Live on staging; previewed here for review.',
   },
+  {
+    path: '/last-light-deck',
+    title: 'Last Light web deck',
+    source: 'src/pages/LastLightDeckPage.jsx',
+    description: 'The Last Light pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview with the financials taken out.',
+  },
 ]
 
 export const experiments = [
