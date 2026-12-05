@@ -183,6 +183,24 @@ export const staticRoutes = {
     ogTitle: 'Kato.8 Studios slide viewer — page preview',
     ogDescription: 'The Kato.8 Studios investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
   },
+  '/usb-deck': {
+    title: 'Universal Serial Blade web deck | Kato.8 Sandbox',
+    description: 'The Universal Serial Blade pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
+    ogTitle: 'Universal Serial Blade web deck — page preview',
+    ogDescription: 'The Universal Serial Blade pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
+  },
+  '/big-boss-cleanup-deck': {
+    title: 'Big Boss Cleanup web deck | Kato.8 Sandbox',
+    description: 'The Big Boss Cleanup pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
+    ogTitle: 'Big Boss Cleanup web deck — page preview',
+    ogDescription: 'The Big Boss Cleanup pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
+  },
+  '/kato8-studios-deck': {
+    title: 'Kato.8 Studios web deck | Kato.8 Sandbox',
+    description: 'The Kato.8 Studios pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
+    ogTitle: 'Kato.8 Studios web deck — page preview',
+    ogDescription: 'The Kato.8 Studios pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
+  },
   // ADMIN:SEO-ROUTES — pages created from the dev admin panel insert their
   // entry above this line. Keep it as the last line of staticRoutes.
 }
