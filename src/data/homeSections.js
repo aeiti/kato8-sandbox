@@ -44,7 +44,7 @@ export const pages = [
     path: '/last-light-deck',
     title: 'Last Light web deck',
     source: 'src/pages/LastLightDeckPage.jsx',
-    description: 'The Last Light pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview with the financials taken out.',
+    description: 'The Last Light pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
   },
 ]
 

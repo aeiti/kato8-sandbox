@@ -155,9 +155,9 @@ export const staticRoutes = {
   },
   '/last-light-deck': {
     title: 'Last Light web deck | Kato.8 Sandbox',
-    description: 'The Last Light pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview with the financials taken out.',
+    description: 'The Last Light pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
     ogTitle: 'Last Light web deck — page preview',
-    ogDescription: 'The Last Light pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview with the financials taken out.',
+    ogDescription: 'The Last Light pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
   },
   // ADMIN:SEO-ROUTES — pages created from the dev admin panel insert their
   // entry above this line. Keep it as the last line of staticRoutes.
