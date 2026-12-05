@@ -52,6 +52,24 @@ export const pages = [
     source: 'src/pages/LastLightSlidesPage.jsx',
     description: 'Demo of the investor slide viewer: the Last Light deck as slides with arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
   },
+  {
+    path: '/usb-slides',
+    title: 'Universal Serial Blade slide viewer',
+    source: 'src/pages/UsbSlidesPage.jsx',
+    description: 'The Universal Serial Blade investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+  },
+  {
+    path: '/big-boss-cleanup-slides',
+    title: 'Big Boss Cleanup slide viewer',
+    source: 'src/pages/BigBossCleanupSlidesPage.jsx',
+    description: 'The Big Boss Cleanup investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+  },
+  {
+    path: '/kato8-studios-slides',
+    title: 'Kato.8 Studios slide viewer',
+    source: 'src/pages/Kato8StudiosSlidesPage.jsx',
+    description: 'The Kato.8 Studios investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+  },
 ]
 
 export const experiments = [

@@ -165,6 +165,24 @@ export const staticRoutes = {
     ogTitle: 'Last Light slide viewer — page preview',
     ogDescription: 'Demo of the investor slide viewer: the Last Light deck as slides with arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
   },
+  '/usb-slides': {
+    title: 'Universal Serial Blade slide viewer | Kato.8 Sandbox',
+    description: 'The Universal Serial Blade investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+    ogTitle: 'Universal Serial Blade slide viewer — page preview',
+    ogDescription: 'The Universal Serial Blade investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+  },
+  '/big-boss-cleanup-slides': {
+    title: 'Big Boss Cleanup slide viewer | Kato.8 Sandbox',
+    description: 'The Big Boss Cleanup investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+    ogTitle: 'Big Boss Cleanup slide viewer — page preview',
+    ogDescription: 'The Big Boss Cleanup investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+  },
+  '/kato8-studios-slides': {
+    title: 'Kato.8 Studios slide viewer | Kato.8 Sandbox',
+    description: 'The Kato.8 Studios investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+    ogTitle: 'Kato.8 Studios slide viewer — page preview',
+    ogDescription: 'The Kato.8 Studios investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+  },
   // ADMIN:SEO-ROUTES — pages created from the dev admin panel insert their
   // entry above this line. Keep it as the last line of staticRoutes.
 }

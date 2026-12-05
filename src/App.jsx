@@ -30,6 +30,9 @@ import PreviewPage from './previews/PreviewPage'
 // intact and on its own — the panel splices new imports right after it.
 // ADMIN:PAGE-IMPORTS
 import LastLightSlidesPage from './pages/LastLightSlidesPage'
+import UsbSlidesPage from './pages/UsbSlidesPage'
+import BigBossCleanupSlidesPage from './pages/BigBossCleanupSlidesPage'
+import Kato8StudiosSlidesPage from './pages/Kato8StudiosSlidesPage'
 import LastLightDeckPage from './pages/LastLightDeckPage'
 
 export default function App() {
@@ -43,7 +46,7 @@ export default function App() {
   const bodyClass = isFullWidthPage ? 'body-2' : 'body'
   // Pages that bring their own top bar and footer render without the
   // main-site Nav and Footer (the Last Light web deck is a standalone page).
-  const STANDALONE_ROUTES = ['/last-light-deck', '/last-light-slides']
+  const STANDALONE_ROUTES = ['/last-light-deck', '/last-light-slides', '/usb-slides', '/big-boss-cleanup-slides', '/kato8-studios-slides']
   const isStandalone = STANDALONE_ROUTES.includes(location.pathname.replace(/(.)\/$/, '$1'))
 
   // One <Seo> for the whole app, looked up from seo-config.js by route, so
@@ -76,6 +79,9 @@ export default function App() {
       <Route path="/home-usb-background" element={<Navigate to="/archive/home-usb-background" replace />} />
       {/* ADMIN:PAGE-ROUTES — admin-scaffolded page routes insert below this line */}
       <Route path="/last-light-slides" element={<LastLightSlidesPage />} />
+      <Route path="/usb-slides" element={<UsbSlidesPage />} />
+      <Route path="/big-boss-cleanup-slides" element={<BigBossCleanupSlidesPage />} />
+      <Route path="/kato8-studios-slides" element={<Kato8StudiosSlidesPage />} />
       <Route path="/last-light-deck" element={<LastLightDeckPage />} />
       <Route path="/components" element={<PreviewPage />} />
       <Route path="/components/:name" element={<PreviewPage />} />
