@@ -1,28 +1,45 @@
 #!/usr/bin/env node
 /**
- * Manage pitch-deck links from the terminal. The sandbox's /__decks admin
- * panel does the same things in a browser (both use scripts/kv.mjs).
+ * Manage pitch decks and their links from the terminal. The sandbox's
+ * /__decks admin panel does the same things in a browser (both use
+ * scripts/kv.mjs).
  *
- *   npm run deck -- add <slides-url-or-id> --title "Seed deck" [--note "for Jane at Acme"]
- *   npm run deck -- list
- *   npm run deck -- disable <code>     (link shows "not available"; reversible)
+ *   npm run deck -- upload <file.pptx|.pdf> --title "Last Light"   new deck
+ *   npm run deck -- upload <file> --deck last-light                new version
+ *   npm run deck -- decks                                          list decks
+ *   npm run deck -- rename <deck-id> --title "…"
+ *   npm run deck -- delete-deck <deck-id> --yes                    + its links
+ *
+ *   npm run deck -- link <deck-id> [--note "Jane, Acme Ventures"]  new link
+ *   npm run deck -- list                                           list links
+ *   npm run deck -- disable <code>      (link shows "not available"; reversible)
  *   npm run deck -- enable <code>
- *   npm run deck -- remove <code>      (deletes the entry for good)
+ *   npm run deck -- remove <code>       (deletes the link for good)
  *
  * <code> can be the whole code or a unique prefix (as `list` prints it).
  * Add --local to work against `wrangler dev`'s local store instead of the
- * live namespace.
- *
- * Every `add` makes a new link, even for a deck that already has one, so you
- * can give each investor their own link and switch it off on its own.
+ * live one.
  */
 
-import { addDeck, findDeck, listDecks, removeDeck, updateDeck } from './kv.mjs'
+import path from 'node:path'
+import {
+  addLink,
+  deleteDeck,
+  findLink,
+  listDecks,
+  listLinks,
+  removeLink,
+  renameDeck,
+  updateLink,
+  uploadDeck,
+} from './kv.mjs'
 
 const args = process.argv.slice(2)
 const opts = { local: takeFlag('--local') }
+const yes = takeFlag('--yes')
 const title = takeOption('--title')
 const note = takeOption('--note')
+const deckOpt = takeOption('--deck')
 const [cmd, arg] = args
 
 function takeFlag(name) {
@@ -45,40 +62,72 @@ function die(msg) {
   process.exit(1)
 }
 
-const label = (d) => `${d.title}${d.note ? ` (${d.note})` : ''}`
+const day = (iso) => (iso || '').slice(0, 10) || '?'
 
 try {
   switch (cmd) {
-    case 'add': {
-      const d = await addDeck({ slides: arg, title, note }, opts)
-      console.log(d.url)
-      console.log('\nCheck the deck is shared as "Anyone with the link: Viewer", or it won\'t load.')
+    case 'upload': {
+      if (!arg) die('Which file? npm run deck -- upload <file.pptx|.pdf> --title "…"')
+      const d = await uploadDeck({ file: path.resolve(arg), title, deck: deckOpt }, opts, (s) => console.log(s))
+      console.log(`\n${deckOpt ? 'Updated' : 'Added'} "${d.title}" (${d.pages} slides). Deck id: ${d.id}`)
+      if (!deckOpt) console.log(`Make a link: npm run deck -- link ${d.id} --note "who it's for"${opts.local ? ' --local' : ''}`)
+      break
+    }
+    case 'decks': {
+      // One at a time: the local store is a SQLite file that doesn't share.
+      const decks = await listDecks(opts)
+      const links = await listLinks(opts)
+      if (decks.length === 0) console.log('No decks yet.')
+      for (const d of decks) {
+        const n = links.filter((l) => l.deck === d.id)
+        console.log(`${d.id}\n     "${d.title}", ${d.pages} slides, updated ${day(d.updated)} from ${d.source}\n     ${n.length} link(s), ${n.filter((l) => !l.disabled).length} on`)
+      }
+      break
+    }
+    case 'rename': {
+      if (!title) die('Pass --title "…"')
+      const d = await renameDeck(arg, title, opts)
+      console.log(`Renamed ${d.id} to "${d.title}".`)
+      break
+    }
+    case 'delete-deck': {
+      if (!yes) die(`This deletes the deck "${arg}", its slides, and every link to it, for good. Add --yes to confirm.`)
+      const { deck, links } = await deleteDeck(arg, opts)
+      console.log(`Deleted "${deck.title}" and ${links} link(s).`)
+      break
+    }
+    case 'link': {
+      const l = await addLink({ deck: arg, note }, opts)
+      console.log(l.url)
       break
     }
     case 'list': {
-      const rows = await listDecks(opts)
-      if (rows.length === 0) console.log('No links yet.')
-      for (const d of rows) {
-        console.log(`${d.disabled ? 'OFF' : 'on '}  ${label(d)}\n     ${d.url}\n     created ${d.created?.slice(0, 10) ?? '?'}`)
+      const links = await listLinks(opts)
+      const decks = await listDecks(opts)
+      const titles = Object.fromEntries(decks.map((d) => [d.id, d.title]))
+      if (links.length === 0) console.log('No links yet.')
+      for (const l of links) {
+        const deck = titles[l.deck] ? `"${titles[l.deck]}"` : `${l.deck} (deck deleted)`
+        console.log(`${l.disabled ? 'OFF' : 'on '}  ${deck}${l.note ? `  for ${l.note}` : ''}\n     ${l.url}\n     created ${day(l.created)}`)
       }
       break
     }
     case 'disable':
     case 'enable': {
-      const d = await findDeck(arg, opts)
-      await updateDeck(d.code, { disabled: cmd === 'disable' }, opts)
-      console.log(`${cmd === 'disable' ? 'Disabled' : 'Enabled'}: ${label(d)}`)
+      const l = await findLink(arg, opts)
+      await updateLink(l.code, { disabled: cmd === 'disable' }, opts)
+      console.log(`${cmd === 'disable' ? 'Disabled' : 'Enabled'} the link${l.note ? ` for ${l.note}` : ''}.`)
       console.log('Changes can take up to a minute to reach every Cloudflare location.')
       break
     }
     case 'remove': {
-      const d = await findDeck(arg, opts)
-      await removeDeck(d.code, opts)
-      console.log(`Removed: ${label(d)}`)
+      const l = await findLink(arg, opts)
+      await removeLink(l.code, opts)
+      console.log(`Removed the link${l.note ? ` for ${l.note}` : ''}.`)
       break
     }
     default:
-      die('Usage: npm run deck -- add <slides-url> --title "…" [--note "…"] | list | disable <code> | enable <code> | remove <code>  [--local]')
+      die('Usage: npm run deck -- upload|decks|rename|delete-deck|link|list|disable|enable|remove …  [--local]\nSee the top of scripts/deck.mjs.')
   }
 } catch (err) {
   die(err.message)

@@ -3,16 +3,24 @@ name = "kato8-pitch-decks"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 
-# The logo and robots.txt. Requests that match no file run the Worker.
+# The logo, the slide viewer's script and robots.txt. Requests that match no
+# file run the Worker.
 [assets]
 directory = "./public"
 
-# Link code -> deck. Holds the links themselves, which is why they live here
-# and not in this public repo. The namespace id isn't a secret.
+# Neither namespace's contents are in this public repo; that's the point.
+# The namespace ids aren't secrets. Layout: src/deck.js.
+
+# Link code -> { deck, note, disabled }.
 [[kv_namespaces]]
 binding = "DECKS"
 id = "REPLACE_WITH_NAMESPACE_ID"
 
-# View logs (deck title + note) in the Cloudflare dashboard.
+# Deck manifests and slide images.
+[[kv_namespaces]]
+binding = "SLIDES"
+id = "REPLACE_WITH_SLIDES_NAMESPACE_ID"
+
+# View logs (deck + note) in the Cloudflare dashboard.
 [observability]
 enabled = true

@@ -1,18 +1,20 @@
 /**
- * Dev-only Pitch Decks admin panel: a Vite middleware plugin for creating,
- * copying, switching off and deleting the unlisted investor deck links that
- * the pitch-decks Worker (workers/pitch-decks/) serves.
+ * Dev-only Pitch Decks admin panel: a Vite middleware plugin for uploading
+ * slide decks (.pptx/.ppt/.pdf) and managing the unlisted investor links
+ * that the pitch-decks Worker (workers/pitch-decks/) serves at /d/<code>.
  *
  * A separate panel like /__bios, built to the same conventions (same topbar,
  * same /api shape) and cross-linked from the other panels' headers.
  *
  * Reachable at http://localhost:5173/__decks during `npm run dev`.
  *
- * Unlike the other panels there's no Push: the links live in the Worker's
- * Cloudflare KV namespace, never in this public repo. Every change goes
- * straight to KV through the Worker's wrangler login
- * (workers/pitch-decks/scripts/kv.mjs). The "Local" store is the one
- * `wrangler dev` in workers/pitch-decks reads, for trying things out.
+ * Unlike the other panels there's no Push: decks and links live in the
+ * Worker's Cloudflare KV namespaces, never in this public repo. Every change
+ * goes straight to KV through the Worker's wrangler login
+ * (workers/pitch-decks/scripts/kv.mjs). Uploads are converted to JPEG slides
+ * on this Mac first (scripts/convert.mjs; PowerPoint may open briefly). The
+ * "Local" store is the one `wrangler dev` in workers/pitch-decks reads, for
+ * trying things out.
  *
  * Stays out of production the same three structural ways as plugin.mjs:
  *   1. `apply: 'serve'`: never loaded for `vite build`.
@@ -22,22 +24,43 @@
  * Requests whose Origin isn't this dev server are refused, so another
  * website open in the same browser can't drive these endpoints.
  *
+ * Every KV call runs one at a time through a queue: the local store is a
+ * SQLite file, and parallel wrangler calls fail with SQLITE_BUSY.
+ *
  * Endpoints (all under /__decks; ?store=local|live, default live once
  * set up, local before):
- *   GET    /__decks                → the panel UI (decks-admin.html)
- *   GET    /__decks/api/info       → { liveReady, liveUrl, localUrl }
- *   GET    /__decks/api/decks      → [{ code, url, title, slides, note, disabled, created }]
- *   POST   /__decks/api/decks      → create a link { slides, title, note }
- *   PATCH  /__decks/api/decks/<c>  → change { title?, note?, slides?, disabled? }
- *   DELETE /__decks/api/decks/<c>  → delete a link for good
+ *   GET    /__decks                     → the panel UI (decks-admin.html)
+ *   GET    /__decks/api/info            → { liveReady, liveUrl, localUrl }
+ *   GET    /__decks/api/data            → { decks: [manifest], links: [link] }
+ *   POST   /__decks/api/decks           → upload a new deck: raw file body,
+ *                                         headers X-Filename, X-Title (both
+ *                                         encodeURIComponent'd)
+ *   POST   /__decks/api/decks/<id>      → upload a new version of a deck
+ *                                         (same body/headers; every link
+ *                                         to it shows the new slides)
+ *   PATCH  /__decks/api/decks/<id>      → rename { title }
+ *   DELETE /__decks/api/decks/<id>      → delete the deck, its slides and links
+ *   GET    /__decks/api/thumb/<id>.jpg?v=<version>
+ *                                       → first-slide thumbnail (404 if this
+ *                                         machine didn't do the upload)
+ *   POST   /__decks/api/links           → new link { deck, note }
+ *   PATCH  /__decks/api/links/<code>    → change { note?, disabled? }
+ *   DELETE /__decks/api/links/<code>    → delete a link for good
  */
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const UI_HTML = path.join(__dirname, 'decks-admin.html')
-const KV_MODULE = path.resolve(__dirname, '../../workers/pitch-decks/scripts/kv.mjs')
+const WORKER_DIR = path.resolve(__dirname, '../../workers/pitch-decks')
+const KV_MODULE = path.join(WORKER_DIR, 'scripts/kv.mjs')
+const DECK_MODULE = path.join(WORKER_DIR, 'src/deck.js')
+
+const MAX_UPLOAD = 80 * 1024 * 1024
+const ACCEPTED = ['.pptx', '.ppt', '.pdf']
+const VERSION_RE = /^[a-z0-9]{1,20}$/
 
 function sendJson(res, status, body) {
   res.statusCode = status
@@ -63,6 +86,47 @@ function readJsonBody(req, maxBytes = 20_000) {
   })
 }
 
+/** Stream the raw request body to `file`, refusing anything over MAX_UPLOAD. */
+function saveBody(req, file) {
+  return new Promise((resolve, reject) => {
+    const declared = Number(req.headers['content-length'] || 0)
+    if (declared > MAX_UPLOAD) return reject(new Error('That file is too large (80 MB limit).'))
+    const out = fs.createWriteStream(file)
+    let size = 0
+    let failed = false
+    const fail = (err) => {
+      if (failed) return
+      failed = true
+      out.destroy()
+      req.unpipe(out)
+      req.resume()
+      reject(err)
+    }
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (size > MAX_UPLOAD) fail(new Error('That file is too large (80 MB limit).'))
+    })
+    req.on('error', fail)
+    out.on('error', fail)
+    out.on('finish', () => {
+      if (failed) return
+      if (size === 0) return reject(new Error('The upload was empty.'))
+      resolve(size)
+    })
+    req.pipe(out)
+  })
+}
+
+function header(req, name) {
+  const v = req.headers[name]
+  if (!v) return ''
+  try {
+    return decodeURIComponent(String(v))
+  } catch {
+    return String(v)
+  }
+}
+
 /** Only the panel itself (same host) may call the API. */
 function sameOrigin(req) {
   const origin = req.headers.origin
@@ -74,6 +138,14 @@ function sameOrigin(req) {
   }
 }
 
+// One KV operation at a time (see the header comment).
+let queue = Promise.resolve()
+function serial(fn) {
+  const job = queue.then(fn)
+  queue = job.catch(() => {})
+  return job
+}
+
 export function devDecksAdmin() {
   return {
     name: 'kato8-dev-decks-admin',
@@ -81,6 +153,7 @@ export function devDecksAdmin() {
     configureServer(server) {
       server.middlewares.use('/__decks', async (req, res, next) => {
         const [url, query = ''] = (req.url || '/').split('?')
+        const params = new URLSearchParams(query)
         try {
           if (req.method === 'GET' && (url === '/' || url === '')) {
             res.setHeader('Content-Type', 'text/html')
@@ -91,8 +164,9 @@ export function devDecksAdmin() {
           if (!sameOrigin(req)) return sendJson(res, 403, { error: 'cross-origin request refused' })
 
           const kv = await import(KV_MODULE)
+          const { CODE_RE, DECK_ID_RE } = await import(DECK_MODULE)
           const liveReady = kv.liveConfigured()
-          const store = new URLSearchParams(query).get('store')
+          const store = params.get('store')
           const opts = { local: store ? store === 'local' : !liveReady }
           // Local links point at wrangler dev on the same machine as this server,
           // addressed the way the browser reached the panel (so they work from
@@ -104,31 +178,95 @@ export function devDecksAdmin() {
             return sendJson(res, 200, { liveReady, liveUrl: kv.LIVE_URL, localUrl: kv.LOCAL_URL })
           }
 
-          if (url === '/api/decks') {
-            if (req.method === 'GET') return sendJson(res, 200, await kv.listDecks(opts))
+          if (req.method === 'GET' && url === '/api/data') {
+            const data = await serial(async () => {
+              const decks = await kv.listDecks(opts)
+              const links = await kv.listLinks(opts)
+              return { decks, links }
+            })
+            return sendJson(res, 200, data)
+          }
+
+          // Thumbnails are local files keyed by id + version: no KV call needed.
+          const t = url.match(/^\/api\/thumb\/([^/]+)\.jpg$/)
+          if (t && req.method === 'GET') {
+            const version = params.get('v') || ''
+            if (!DECK_ID_RE.test(t[1]) || !VERSION_RE.test(version)) return sendJson(res, 400, { error: 'bad thumbnail' })
+            const file = kv.thumbPath({ id: t[1], version })
+            if (!fs.existsSync(file)) return sendJson(res, 404, { error: 'no thumbnail' })
+            res.setHeader('Content-Type', 'image/jpeg')
+            res.setHeader('Cache-Control', 'private, max-age=86400')
+            fs.createReadStream(file).pipe(res)
+            return
+          }
+
+          const d = url.match(/^\/api\/decks(?:\/([^/]+))?$/)
+          if (d) {
+            const id = d[1]
+            if (id && !DECK_ID_RE.test(id)) return sendJson(res, 400, { error: 'Not a deck id.' })
+
             if (req.method === 'POST') {
-              const { slides, title, note } = await readJsonBody(req)
-              return sendJson(res, 201, await kv.addDeck({ slides, title, note }, opts))
+              const filename = path.basename(header(req, 'x-filename'))
+              const ext = path.extname(filename).toLowerCase()
+              if (!ACCEPTED.includes(ext)) {
+                req.resume()
+                return sendJson(res, 400, { error: 'Upload a .pptx, .ppt or .pdf file.' })
+              }
+              const title = header(req, 'x-title')
+              if (!id && !title.trim()) {
+                req.resume()
+                return sendJson(res, 400, { error: 'A title is required (it\'s shown on the page).' })
+              }
+              const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kato8-deck-upload-'))
+              try {
+                const file = path.join(tmp, `upload${ext}`)
+                await saveBody(req, file)
+                const deck = await serial(() =>
+                  kv.uploadDeck({ file, title: id ? undefined : title, deck: id, source: filename }, opts),
+                )
+                return sendJson(res, id ? 200 : 201, deck)
+              } finally {
+                fs.rmSync(tmp, { recursive: true, force: true })
+              }
+            }
+
+            if (id && req.method === 'PATCH') {
+              const { title } = await readJsonBody(req)
+              return sendJson(res, 200, await serial(() => kv.renameDeck(id, title, opts)))
+            }
+
+            if (id && req.method === 'DELETE') {
+              return sendJson(res, 200, await serial(() => kv.deleteDeck(id, opts)))
             }
           }
 
-          const m = url.match(/^\/api\/decks\/([^/]+)$/)
-          if (m) {
-            if (req.method === 'PATCH') {
+          const l = url.match(/^\/api\/links(?:\/([^/]+))?$/)
+          if (l) {
+            const code = l[1]
+            if (code && !CODE_RE.test(code)) return sendJson(res, 400, { error: 'Not a link code.' })
+
+            if (!code && req.method === 'POST') {
+              const { deck, note } = await readJsonBody(req)
+              if (!DECK_ID_RE.test(deck ?? '')) return sendJson(res, 400, { error: 'Not a deck id.' })
+              return sendJson(res, 201, await serial(() => kv.addLink({ deck, note }, opts)))
+            }
+
+            if (code && req.method === 'PATCH') {
               const body = await readJsonBody(req)
               const changes = {}
-              for (const k of ['title', 'note', 'slides', 'disabled']) if (k in body) changes[k] = body[k]
-              return sendJson(res, 200, await kv.updateDeck(m[1], changes, opts))
+              for (const k of ['note', 'disabled']) if (k in body) changes[k] = body[k]
+              return sendJson(res, 200, await serial(() => kv.updateLink(code, changes, opts)))
             }
-            if (req.method === 'DELETE') {
-              await kv.removeDeck(m[1], opts)
-              return sendJson(res, 200, { removed: m[1] })
+
+            if (code && req.method === 'DELETE') {
+              await serial(() => kv.removeLink(code, opts))
+              return sendJson(res, 200, { removed: code })
             }
           }
 
           sendJson(res, 404, { error: 'unknown endpoint' })
         } catch (err) {
-          sendJson(res, 400, { error: String(err && err.message ? err.message : err) })
+          if (!res.headersSent) sendJson(res, 400, { error: String(err && err.message ? err.message : err) })
         }
       })
     },

@@ -1,71 +1,108 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import worker from '../src/index.js'
-import { parseDeck, parseSlidesId, embedUrl, editUrl } from '../src/deck.js'
+import worker, { renderViewer } from '../src/index.js'
+import { imageKey, manifestKey, slugify } from '../src/deck.js'
 
-const SLIDES = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abc'
 const CODE = 'q3Zk8V1nT0bXyR5mW2pLcA'
+const DECK = { id: 'last-light', title: 'Last Light', pages: 3, width: 1920, height: 1080, version: 'v1' }
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).buffer
 
-function env(entries = {}) {
+/** Fake KV namespaces. `links` → DECKS, `slides` → SLIDES. Records lookups. */
+function env({ links = { [CODE]: { deck: DECK.id } }, decks = [DECK], images = true } = {}) {
   const lookups = []
-  return {
-    lookups,
-    DECKS: {
-      async get(key, type) {
-        lookups.push(key)
-        assert.equal(type, 'json')
-        return entries[key] ?? null
-      },
-    },
+  const slides = new Map()
+  for (const d of decks) {
+    slides.set(manifestKey(d.id), d)
+    if (images) for (let n = 1; n <= d.pages; n++) slides.set(imageKey(d.id, d.version, n), JPEG)
   }
+  const ns = (map) => ({
+    async get(key, type) {
+      lookups.push(key)
+      const v = map instanceof Map ? map.get(key) : map[key]
+      if (v == null) return null
+      if (type === 'json') return v
+      if (type === 'arrayBuffer') return v
+      throw new Error(`unexpected type ${type}`)
+    },
+  })
+  return { lookups, DECKS: ns(links), SLIDES: ns(slides) }
 }
 
 const get = (path, e, method = 'GET') => worker.fetch(new Request(`https://decks.test${path}`, { method }), e)
 
-test('a live code shows the deck embedded', async () => {
-  const res = await get(`/d/${CODE}`, env({ [CODE]: { title: 'Seed deck', slides: SLIDES } }))
+test('a live link shows the slide viewer for its deck', async () => {
+  const res = await get(`/d/${CODE}`, env())
   assert.equal(res.status, 200)
   const body = await res.text()
-  assert.ok(body.includes(`src="${embedUrl({ slides: SLIDES }).replaceAll('&', '&amp;')}"`))
-  assert.ok(body.includes('docs.google.com/presentation/d/'))
-  assert.ok(body.includes('<h1>Seed deck</h1>'))
+  assert.ok(body.includes('<h1>Last Light</h1>'))
+  assert.ok(body.includes(`data-base="/d/${CODE}/"`))
+  assert.ok(body.includes('data-pages="3"'))
+  assert.ok(body.includes(`src="/d/${CODE}/1.jpg?v=v1"`))
+  assert.ok(body.includes('<script src="/viewer.js" defer></script>'))
+  assert.ok(body.includes('--ratio: 1920 / 1080'))
 })
 
-test('a trailing slash still works', async () => {
-  const res = await get(`/d/${CODE}/`, env({ [CODE]: { title: 'x', slides: SLIDES } }))
+test('a trailing slash still shows the viewer', async () => {
+  assert.equal((await get(`/d/${CODE}/`, env())).status, 200)
+})
+
+test('slides are served as JPEGs while the link is on', async () => {
+  const res = await get(`/d/${CODE}/2.jpg`, env())
   assert.equal(res.status, 200)
+  assert.equal(res.headers.get('Content-Type'), 'image/jpeg')
+  assert.match(res.headers.get('Cache-Control'), /private/)
+  assert.deepEqual(new Uint8Array(await res.arrayBuffer()), new Uint8Array(JPEG))
 })
 
-test('every response is noindex and uncached', async () => {
-  for (const res of [
-    await get(`/d/${CODE}`, env({ [CODE]: { title: 'x', slides: SLIDES } })),
-    await get('/d/unknown-code-123456', env()),
-  ]) {
-    assert.match(res.headers.get('X-Robots-Tag'), /noindex/)
-    assert.match(res.headers.get('Cache-Control'), /no-store/)
-    assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer')
-    assert.match(res.headers.get('Content-Security-Policy'), /frame-src https:\/\/docs\.google\.com https:\/\/drive\.google\.com/)
-  }
+test('slides outside the deck, or missing from storage, 404', async () => {
+  for (const n of [0, 4, 999]) assert.equal((await get(`/d/${CODE}/${n}.jpg`, env())).status, 404, n)
+  assert.equal((await get(`/d/${CODE}/1.jpg`, env({ images: false }))).status, 404)
 })
 
-test('unknown, disabled and broken entries are indistinguishable 404s', async () => {
+test('a switched-off link serves neither the viewer nor its slides', async () => {
+  const e = env({ links: { [CODE]: { deck: DECK.id, disabled: true } } })
+  assert.equal((await get(`/d/${CODE}`, e)).status, 404)
+  assert.equal((await get(`/d/${CODE}/1.jpg`, e)).status, 404)
+})
+
+test('a link whose deck was deleted 404s', async () => {
+  assert.equal((await get(`/d/${CODE}`, env({ decks: [] }))).status, 404)
+})
+
+test('unknown, switched-off and orphaned links are indistinguishable 404s', async () => {
+  const secret = { ...DECK, title: 'Secret title' }
   const bodies = []
-  const entries = {
-    'nope-nope-nope-nope': null,
-    offoffoffoffoffoff: { title: 'Secret title', slides: SLIDES, disabled: true },
-    badbadbadbadbadbad: { title: 'Secret title', slides: '"><script>' },
-  }
-  for (const code of Object.keys(entries)) {
-    const res = await get(`/d/${code}`, env(entries))
-    assert.equal(res.status, 404, code)
+  for (const e of [
+    env({ links: {}, decks: [secret] }),
+    env({ links: { [CODE]: { deck: DECK.id, disabled: true } }, decks: [secret] }),
+    env({ decks: [] }),
+  ]) {
+    const res = await get(`/d/${CODE}`, e)
+    assert.equal(res.status, 404)
     bodies.push(await res.text())
   }
   assert.equal(new Set(bodies).size, 1)
   assert.ok(!bodies[0].includes('Secret title'))
 })
 
+test('every response is noindex; pages are uncached with a strict CSP', async () => {
+  for (const path of [`/d/${CODE}`, `/d/${CODE}/1.jpg`, '/d/unknown-code-123456']) {
+    const res = await get(path, env())
+    assert.match(res.headers.get('X-Robots-Tag'), /noindex/, path)
+    assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer', path)
+  }
+  for (const path of [`/d/${CODE}`, '/d/unknown-code-123456']) {
+    const res = await get(path, env())
+    assert.match(res.headers.get('Cache-Control'), /no-store/)
+    const csp = res.headers.get('Content-Security-Policy')
+    assert.match(csp, /script-src 'self'/)
+    assert.match(csp, /img-src 'self'/)
+    assert.doesNotMatch(csp, /unsafe-eval|frame-src/)
+  }
+})
+
 test('malformed codes and other paths 404 without a KV lookup', async () => {
-  for (const path of ['/', '/d/', '/d/short', '/d/has spaces in it ok', `/d/${CODE}/extra`, `/x/${CODE}`, '/d/../../etc']) {
+  for (const path of ['/', '/d/', '/d/short', `/d/${CODE}/extra`, `/d/${CODE}/1.png`, `/d/${CODE}/1234.jpg`, `/x/${CODE}`, '/d/../../etc']) {
     const e = env()
     const res = await get(path, e)
     assert.equal(res.status, 404, path)
@@ -74,65 +111,28 @@ test('malformed codes and other paths 404 without a KV lookup', async () => {
 })
 
 test('non-GET methods 404', async () => {
-  const e = env({ [CODE]: { title: 'x', slides: SLIDES } })
+  const e = env()
   assert.equal((await get(`/d/${CODE}`, e, 'POST')).status, 404)
   assert.deepEqual(e.lookups, [])
 })
 
-test('the title is escaped', async () => {
-  const res = await get(`/d/${CODE}`, env({ [CODE]: { title: '<img src=x onerror=alert(1)>', slides: SLIDES } }))
-  const body = await res.text()
+test('the deck title is escaped', () => {
+  const body = renderViewer(CODE, { ...DECK, title: '<img src=x onerror=alert(1)>' })
   assert.ok(!body.includes('<img src=x'))
   assert.ok(body.includes('&lt;img src=x onerror=alert(1)&gt;'))
 })
 
-test('parseSlidesId accepts the usual Slides links and bare ids', () => {
-  for (const s of [
-    SLIDES,
-    `https://docs.google.com/presentation/d/${SLIDES}/edit?usp=sharing`,
-    `https://docs.google.com/presentation/d/${SLIDES}/edit#slide=id.p`,
-    `https://docs.google.com/presentation/d/${SLIDES}/present`,
-    `https://docs.google.com/presentation/u/1/d/${SLIDES}/view`,
-    `  https://docs.google.com/presentation/d/${SLIDES}  `,
-  ]) {
-    assert.equal(parseSlidesId(s), SLIDES, s)
-  }
+test('slugify makes deck ids from titles', () => {
+  assert.equal(slugify('Big Boss Cleanup'), 'big-boss-cleanup')
+  assert.equal(slugify('  Kato.8 Studios!! '), 'kato-8-studios')
+  assert.equal(slugify('Café Noir'), 'cafe-noir')
+  assert.equal(slugify('***'), 'deck')
 })
 
-test('parseSlidesId rejects things that are not Slides ids', () => {
-  for (const s of ['', 'abc', 'https://example.com/', '"><script>alert(1)</script>', undefined]) {
-    assert.equal(parseSlidesId(s), null, String(s))
-  }
-})
-
-test('a Drive file (PowerPoint, PDF) is shown in Drive\'s viewer', async () => {
-  const res = await get(`/d/${CODE}`, env({ [CODE]: { title: 'USB', slides: SLIDES, kind: 'file' } }))
-  assert.equal(res.status, 200)
-  const body = await res.text()
-  assert.ok(body.includes(`src="https://drive.google.com/file/d/${SLIDES}/preview"`))
-  assert.ok(!body.includes('docs.google.com/presentation'))
-})
-
-test('parseDeck tells native Slides from Drive files', () => {
-  const cases = [
-    [`https://docs.google.com/presentation/d/${SLIDES}/edit?usp=sharing`, 'slides'],
-    // PowerPoint stored in Drive, opened in Slides' Office mode
-    [`https://docs.google.com/presentation/d/${SLIDES}/edit?usp=drive_link&ouid=1123&rtpof=true&sd=true`, 'file'],
-    [`https://drive.google.com/file/d/${SLIDES}/view?usp=drive_link`, 'file'],
-    [`https://drive.google.com/file/u/0/d/${SLIDES}/view`, 'file'],
-    [`https://drive.google.com/open?id=${SLIDES}`, 'file'],
-  ]
-  for (const [url, kind] of cases) assert.deepEqual(parseDeck(url), { id: SLIDES, kind }, url)
-})
-
-test('a bare id keeps the kind it was stored with', () => {
-  assert.deepEqual(parseDeck(SLIDES, 'file'), { id: SLIDES, kind: 'file' })
-  assert.deepEqual(parseDeck(SLIDES), { id: SLIDES, kind: 'slides' })
-  assert.deepEqual(parseDeck(SLIDES, 'bogus'), { id: SLIDES, kind: 'slides' })
-})
-
-test('editUrl round-trips through parseDeck to the same deck', () => {
-  for (const kind of ['slides', 'file']) {
-    assert.deepEqual(parseDeck(editUrl({ slides: SLIDES, kind })), { id: SLIDES, kind }, kind)
-  }
+test('the phone scroll view lists every slide, lazy-loading all but the first two', () => {
+  const body = renderViewer(CODE, { ...DECK, pages: 4 })
+  for (let n = 1; n <= 4; n++) assert.ok(body.includes(`<figure id="s${n}" data-n="${n}"><img src="/d/${CODE}/${n}.jpg?v=v1"`), n)
+  assert.equal((body.match(/loading="eager"/g) || []).length, 2)
+  assert.equal((body.match(/loading="lazy"/g) || []).length, 2)
+  assert.ok(!body.includes('id="s5"'))
 })

@@ -1,37 +1,42 @@
 /**
  * Pitch-deck Worker (Cloudflare Workers).
  *
- * Serves unlisted investor links: GET /d/<code> shows a Kato.8-branded page
- * that embeds a Google Slides deck. Edits made in Slides show up live.
+ * Serves unlisted investor links:
  *
- * The code → deck mapping lives in the DECKS KV namespace, never in this
- * repo (which is public), so the links can't be found by reading the code.
- * Each KV entry is JSON (also stored as the key's metadata, so the CLI can
- * list everything in one call):
+ *   GET /d/<code>          a Kato.8-branded slide viewer for the link's deck
+ *   GET /d/<code>/<n>.jpg  slide n, only while the link is on
  *
- *   { "title": "Seed round deck", "slides": "<Drive file id>", "kind": "slides"|"file",
- *     "note": "who it's for (optional)", "disabled": false, "created": "..." }
+ * Decks are uploaded as slide images (see scripts/convert.mjs) into the
+ * SLIDES KV namespace, and links live in DECKS; layout in src/deck.js.
+ * Nothing about either is in this repo (which is public), so the links and
+ * decks can't be found by reading the code.
  *
- * Unknown, malformed and disabled codes all get the same 404, so a visitor
- * can't tell a switched-off link from one that never existed. Every
+ * Unknown, malformed and switched-off links all get the same 404, so a
+ * visitor can't tell a switched-off link from one that never existed. Every
  * response is marked noindex, and public/robots.txt disallows everything.
  *
- * Manage links with scripts/deck.mjs (see README.md).
+ * Manage decks and links with the sandbox's /__decks panel or
+ * scripts/deck.mjs (see README.md).
  */
 
-import { CODE_RE, SLIDES_ID_RE, editUrl, embedUrl } from './deck.js'
+import { CODE_RE, imageKey, manifestKey } from './deck.js'
 
 const BASE_HEADERS = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
   'Referrer-Policy': 'no-referrer',
-  'Cache-Control': 'private, no-store',
   'X-Content-Type-Options': 'nosniff',
+}
+
+const PAGE_HEADERS = {
+  ...BASE_HEADERS,
+  'Content-Type': 'text/html; charset=utf-8',
+  'Cache-Control': 'private, no-store',
   'Content-Security-Policy': [
     "default-src 'none'",
     "img-src 'self'",
+    "script-src 'self'",
     "style-src 'unsafe-inline' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',
-    'frame-src https://docs.google.com https://drive.google.com',
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "form-action 'none'",
@@ -43,29 +48,48 @@ export default {
     if (request.method !== 'GET' && request.method !== 'HEAD') return notFound()
 
     const { pathname } = new URL(request.url)
-    const m = pathname.match(/^\/d\/([^/]+)\/?$/)
+    const m = pathname.match(/^\/d\/([^/]+)(?:\/(?:(\d{1,3})\.jpg)?)?$/)
     if (!m || !CODE_RE.test(m[1])) return notFound()
+    const [, code, slide] = m
 
-    const deck = await env.DECKS.get(m[1], 'json')
-    if (!deck || deck.disabled || !SLIDES_ID_RE.test(deck.slides ?? '')) return notFound()
+    const found = await lookup(env, code)
+    if (!found) return notFound()
+    const { deck } = found
 
-    // Visible in the Cloudflare dashboard's Worker logs and `wrangler tail`.
-    // Only a prefix of the code, so logs don't hold working links.
-    console.log(JSON.stringify({ event: 'view', code: m[1].slice(0, 6), title: deck.title, note: deck.note }))
+    if (slide === undefined) {
+      // Visible in the Cloudflare dashboard's Worker logs and `wrangler tail`.
+      // Only a prefix of the code, so logs don't hold working links.
+      console.log(JSON.stringify({ event: 'view', code: code.slice(0, 6), deck: deck.id, note: found.link.note }))
+      return new Response(renderViewer(code, deck), { headers: PAGE_HEADERS })
+    }
 
-    return html(renderDeck(deck), 200)
+    const n = Number(slide)
+    if (!(n >= 1 && n <= deck.pages)) return notFound()
+    const img = await env.SLIDES.get(imageKey(deck.id, deck.version, n), 'arrayBuffer')
+    if (!img) return notFound()
+    return new Response(img, {
+      headers: {
+        ...BASE_HEADERS,
+        'Content-Type': 'image/jpeg',
+        // Short, private cache: a switched-off link stops serving slides
+        // within minutes, and a new version uses new URLs anyway (?v=).
+        'Cache-Control': 'private, max-age=300',
+      },
+    })
   },
 }
 
-function html(body, status) {
-  return new Response(body, {
-    status,
-    headers: { ...BASE_HEADERS, 'Content-Type': 'text/html; charset=utf-8' },
-  })
+/** The link and its deck, or null if either is missing or the link is off. */
+async function lookup(env, code) {
+  const link = await env.DECKS.get(code, 'json')
+  if (!link || link.disabled || typeof link.deck !== 'string') return null
+  const deck = await env.SLIDES.get(manifestKey(link.deck), 'json')
+  if (!deck || !(deck.pages >= 1) || !deck.version) return null
+  return { link, deck }
 }
 
 function notFound() {
-  return html(
+  return new Response(
     page(
       'Link not available',
       `<main class="gone">
@@ -73,7 +97,7 @@ function notFound() {
         <p>It may have expired. Please ask your Kato.8 contact for a new one.</p>
       </main>`,
     ),
-    404,
+    { status: 404, headers: PAGE_HEADERS },
   )
 }
 
@@ -81,22 +105,39 @@ export function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 }
 
-export function renderDeck(deck) {
+export function renderViewer(code, deck) {
   const title = escapeHtml(deck.title || 'Pitch deck')
+  const ratio = deck.width > 0 && deck.height > 0 ? `${deck.width} / ${deck.height}` : '16 / 9'
+  const base = `/d/${code}/` // code already matched CODE_RE: URL-safe
+  const v = encodeURIComponent(deck.version)
   return page(
     deck.title || 'Pitch deck',
-    `<main>
+    `<main id="viewer" data-base="${base}" data-pages="${deck.pages}" data-v="${v}">
       <h1>${title}</h1>
-      <div class="frame">
-        <iframe src="${escapeHtml(embedUrl(deck))}" title="${title}"
-          allowfullscreen referrerpolicy="no-referrer"></iframe>
+      <div class="stage" id="stage" style="--ratio: ${ratio}">
+        <img id="slide" src="${base}1.jpg?v=${v}" alt="${title}, slide 1 of ${deck.pages}" draggable="false">
+        <button class="hit prev" id="hit-prev" aria-label="Previous slide" tabindex="-1"></button>
+        <button class="hit next" id="hit-next" aria-label="Next slide" tabindex="-1"></button>
       </div>
-      <p class="hint">${
-        deck.kind === 'file'
-          ? 'Scroll inside the deck to move through the slides, or use the pop-out button at its top right to view it larger.'
-          : "Use the full-screen button in the deck's toolbar to present."
-      }<br>Deck not showing? <a href="${escapeHtml(editUrl(deck))}" target="_blank" rel="noopener noreferrer">Open it directly</a>.</p>
-    </main>`,
+      <div class="bar" style="--ratio: ${ratio}">
+        <button class="ctl" id="prev" aria-label="Previous slide">&#8592;</button>
+        <span class="count" id="count" aria-live="polite">1 / ${deck.pages}</span>
+        <button class="ctl" id="next" aria-label="Next slide">&#8594;</button>
+        <span class="spacer"></span>
+        <button class="ctl" id="fs" aria-label="Full screen" title="Full screen (F)">&#x26F6;</button>
+      </div>
+      <div class="progress" style="--ratio: ${ratio}"><span id="progress" style="width: ${100 / deck.pages}%"></span></div>
+      <p class="hint">Use the arrow keys or click the sides of a slide to move through the deck.</p>
+      <div class="scroll" id="scroll" style="--ratio: ${ratio}">
+        ${Array.from({ length: deck.pages }, (_, i) => {
+          const n = i + 1
+          // Only shown on phones (CSS). Lazy images inside a hidden container
+          // never load, so desktops don't fetch these twice.
+          return `<figure id="s${n}" data-n="${n}"><img src="${base}${n}.jpg?v=${v}" alt="${title}, slide ${n} of ${deck.pages}" loading="${n <= 2 ? 'eager' : 'lazy'}" decoding="async" draggable="false"><figcaption>${n} / ${deck.pages}</figcaption></figure>`
+        }).join('\n        ')}
+      </div>
+    </main>
+    <script src="/viewer.js" defer></script>`,
   )
 }
 
@@ -130,17 +171,61 @@ function page(title, main) {
     color: var(--squid-pink); border: 1px solid currentColor;
     border-radius: 999px; padding: 4px 12px;
   }
-  main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 40px) 24px; }
-  h1 { font-weight: 600; font-size: clamp(22px, 3vw, 32px); margin: 0 0 16px; }
-  .frame {
-    position: relative; width: min(100%, calc((100vh - 220px) * 16 / 9));
-    min-width: min(100%, 320px); aspect-ratio: 16 / 9; margin: 0 auto;
-    border-radius: 12px; overflow: hidden; background: #000;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+  main { flex: 1; width: 100%; max-width: 1400px; margin: 0 auto; padding: 4px clamp(16px, 4vw, 40px) 20px; }
+  h1 { font-weight: 600; font-size: clamp(22px, 3vw, 30px); margin: 0 0 14px; }
+
+  /* Slide fits the width, and the height left after header, title and controls. */
+  .stage, .bar, .progress {
+    width: min(100%, calc((100vh - 260px) * var(--ratio)));
+    min-width: min(100%, 320px); margin: 0 auto;
   }
-  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .hint { text-align: center; opacity: .6; font-size: 14px; margin: 14px 0 0; line-height: 1.6; }
-  .hint a { color: var(--squid-pink); }
+  .stage {
+    position: relative; aspect-ratio: var(--ratio);
+    background: #000; border-radius: 12px; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+  .hit { position: absolute; top: 0; bottom: 0; width: 35%; border: 0; background: none; padding: 0; cursor: pointer; }
+  .hit.prev { left: 0; cursor: w-resize; }
+  .hit.next { right: 0; cursor: e-resize; }
+  .stage:fullscreen { width: 100vw; max-width: none; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+  .stage:-webkit-full-screen { width: 100vw; height: 100vh; border-radius: 0; }
+
+  .bar { display: flex; align-items: center; gap: 10px; padding: 12px 2px 8px; }
+  .bar .spacer { flex: 1; }
+  .ctl {
+    appearance: none; border: 1px solid rgba(244, 241, 236, .25); background: transparent; color: var(--pearl);
+    font: inherit; font-size: 18px; line-height: 1; width: 40px; height: 36px; border-radius: 8px; cursor: pointer;
+  }
+  .ctl:hover:not(:disabled) { border-color: var(--squid-pink); color: var(--squid-pink); }
+  .ctl:disabled { opacity: .3; cursor: default; }
+  .ctl:focus-visible { outline: 2px solid var(--squid-pink); outline-offset: 2px; }
+  .count { font-size: 15px; min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+  .progress { height: 3px; background: rgba(244, 241, 236, .12); border-radius: 3px; overflow: hidden; }
+  .progress span { display: block; height: 100%; background: var(--squid-pink); transition: width .2s; }
+  .hint { text-align: center; opacity: .55; font-size: 14px; margin: 14px 0 0; }
+  @media (hover: none) { .hint { display: none; } }
+
+  /* Phones: all slides stacked, scroll down. Larger screens: one at a time. */
+  .scroll { display: none; }
+  @media (max-width: 760px) {
+    .stage, .bar, .progress, .hint { display: none; }
+    .scroll { display: flex; flex-direction: column; gap: 14px; }
+    .scroll figure {
+      margin: 0; position: relative; aspect-ratio: var(--ratio);
+      background: #000; border-radius: 8px; overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+      -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+    }
+    .scroll img { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .scroll figcaption {
+      position: absolute; right: 8px; bottom: 6px; font-size: 11px; line-height: 1.6;
+      background: rgba(27, 27, 38, .7); padding: 0 7px; border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
   .gone { display: grid; place-content: center; text-align: center; }
   .gone p { opacity: .7; }
   footer { text-align: center; font-size: 13px; opacity: .5; padding: 16px; }

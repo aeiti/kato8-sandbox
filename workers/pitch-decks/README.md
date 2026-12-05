@@ -1,90 +1,102 @@
 # Pitch-deck Worker
 
 Unlisted links for sharing pitch decks with investors. Each link looks like
-`https://<worker-url>/d/q3Zk8V1nT0bXyR5mW2pLcA` and shows a Kato.8-branded
-page with the Google Slides deck embedded. Edits in Slides appear on the link
-straight away.
+`https://<worker-url>/d/q3Zk8V1nT0bXyR5mW2pLcA` and opens a Kato.8-branded
+slide viewer: arrow keys, swipe, clicking either side of the slide, and full
+screen. There's no download button.
+
+Decks start as PowerPoint (`.pptx`, `.ppt`) or PDF files on this Mac. Uploading
+one converts it to slide images (1920 px wide JPEGs) and stores them in
+Cloudflare. Upload a new version later and every link to that deck shows the
+new slides straight away, while each investor keeps the same link.
 
 **Why a Worker and not a page on the site:** this repo and external-site are
-both public on GitHub, so a "hidden" page committed to either can be found by
-reading the code. Here the list of links lives in a Cloudflare KV namespace,
-and the repo only holds the code that reads it.
+both public on GitHub, so anything committed to either can be found by reading
+the code. Here the decks and links live in two Cloudflare KV namespaces
+(`SLIDES` and `DECKS`; layout in `src/deck.js`), and the repo only holds the
+code that reads them.
 
 How the links stay private:
 
 - Each code is 128 random bits, which is far too many to guess.
 - Nothing links to them, `robots.txt` disallows everything, and every
   response is marked `noindex`.
-- A disabled link and a link that never existed show the same "not
-  available" page.
+- Slides are only served through a working link. Switching a link off stops
+  its slides loading as well as the page, within about five minutes for
+  anyone who already had them open.
+- A switched-off link, a deleted deck and a link that never existed all show
+  the same "not available" page.
 - No log-ins. Anyone who has a link can open it, so treat the link like the
-  deck itself.
+  deck itself. They can still screenshot a slide.
 
 ## Admin panel
 
-The easiest way to manage links: run `npm run dev` in the sandbox root and
-open <http://localhost:5173/__decks> (also linked from `/__admin` and
-`/__bios`). From there you can create a link, copy or open it, turn it off
-and on, edit its title or note, and delete it. Links are grouped by deck,
-and **+ Link for another investor** pre-fills the form for that deck.
+The easiest way to manage everything: run `npm run dev` in the sandbox root
+and open <http://localhost:5173/__decks> (also linked from `/__admin` and
+`/__bios`). There you can upload a deck, upload a new version, rename or
+delete it, and make, copy, switch off, annotate and delete its links. Give
+each investor their own link, so you can switch one off without affecting
+the others.
 
-There's no Push: changes go straight to Cloudflare KV. The **Live / Local**
-switch picks the real links or `wrangler dev`'s local store for testing.
-The panel is dev-only (`scripts/dev-admin/decks-plugin.mjs`) and never
-part of the built site.
+There's no Push: changes go straight to Cloudflare. The **Live / Local**
+switch picks the real store or `wrangler dev`'s local one for testing. The
+panel is dev-only (`scripts/dev-admin/decks-plugin.mjs`) and never part of a
+built site; `npm run build` fails if it ever is.
 
 The terminal commands below do the same things.
 
-## Adding a deck
+## Converting decks
 
-1. In Google Slides or Drive, click **Share** and set **General access** to
-   **Anyone with the link: Viewer**. Without this the deck area stays blank.
-   In the same dialog's ⚙ settings, consider unticking **Viewers can
-   download, print and copy**.
+`scripts/convert.mjs` does it, on this Mac:
 
-   Native Google Slides decks use Slides' embed, which looks best. PowerPoint
-   or PDF files stored in Drive (links with `rtpof=true`, or
-   `drive.google.com/file/d/…`) still work, shown in Drive's viewer. To get
-   the Slides look for a PowerPoint, open it and use **File → Save as Google
-   Slides**, then make the link from the new copy.
-2. Create the link (or use the admin panel):
+- **PowerPoint files** are exported to PDF by Microsoft PowerPoint, which
+  renders fonts and layouts most faithfully. It opens in the background and
+  quits afterwards if it wasn't already running. The first time, macOS asks
+  whether the terminal (or the dev server) may control PowerPoint: allow it.
+- **PDFs** are used as is.
+- Each PDF page becomes a JPEG via `scripts/pdf-to-slides.swift`, using
+  macOS's built-in PDFKit. Nothing to install beyond Xcode's command-line
+  tools (`swift`).
 
-   ```bash
-   cd workers/pitch-decks
-   npm install            # first time only
-   npm run deck -- add "https://docs.google.com/presentation/d/…/edit" --title "Seed round" --note "Jane, Acme Ventures"
-   ```
+Animations, transitions, videos and speaker notes don't carry over: each
+slide appears as its final state.
 
-   This prints the link to send. The title appears on the page. The note is
-   only for you: it shows in `list` and in the view logs.
-
-Every `add` creates a new link, so you can give each investor their own link
-to the same deck and switch it off on its own.
-
-## Managing links
+## From the terminal
 
 ```bash
-npm run deck -- list               # every link, on/off, title, note
-npm run deck -- disable q3Zk8V     # code or a unique prefix; reversible
+cd workers/pitch-decks
+npm install      # first time only
+
+npm run deck -- upload ~/Desktop/v2/Last_Light.pptx --title "Last Light"   # new deck
+npm run deck -- upload ~/Desktop/v2/Last_Light_v14.pptx --deck last-light   # new version
+npm run deck -- decks                                    # decks, slide counts, links
+npm run deck -- rename last-light --title "Last Light (Seed)"
+npm run deck -- delete-deck last-light --yes             # deck, slides and its links
+
+npm run deck -- link last-light --note "Jane, Acme Ventures"   # prints the link
+npm run deck -- list                                     # every link, on/off, note
+npm run deck -- disable q3Zk8V                           # code or unique prefix
 npm run deck -- enable q3Zk8V
-npm run deck -- remove q3Zk8V      # deletes it for good
+npm run deck -- remove q3Zk8V                            # deletes the link for good
 ```
 
-Changes reach every Cloudflare location within about a minute.
+The title is shown on the page. The note is only for you: it shows in the
+panel, in `list`, and in the view logs. Add `--local` to any command to use
+the local store.
 
-**Who viewed what:** each view is logged with the deck's title and note.
-Check the Cloudflare dashboard under **Workers → kato8-pitch-decks → Logs**,
-or run `npx wrangler tail`.
+**Who viewed what:** each page view is logged with the deck and the link's
+note. Check the Cloudflare dashboard under **Workers → kato8-pitch-decks →
+Logs**, or run `npx wrangler tail`.
 
 ## Local development
 
 ```bash
-npm test                  # unit tests, no network
-npm run dev               # Worker on http://127.0.0.1:8787
-npm run deck -- add <slides-url> --title "Test" --local
+npm test         # unit tests, no network
+npm run dev      # Worker on http://127.0.0.1:8787, reading the local store
 ```
 
-`--local` reads and writes `wrangler dev`'s local store, not the live links.
+Run local store commands one at a time: it's a SQLite file, and parallel
+`wrangler` calls fail with `SQLITE_BUSY`.
 
 ## Setup (once)
 
@@ -92,12 +104,19 @@ Uses the same Cloudflare account as `workers/investor-contact`.
 
 ```bash
 npx wrangler login
-npx wrangler kv namespace create DECKS    # put the printed id in wrangler.toml
-npm run deploy                            # prints the Worker URL
+npx wrangler kv namespace create DECKS     # put the printed id in wrangler.toml
+npx wrangler kv namespace create SLIDES    # likewise, for the SLIDES binding
+npm run deploy                             # prints the Worker URL
 ```
 
-If the Worker URL differs from `LIVE_URL` in `scripts/deck.mjs`, update it
-(or set `DECK_BASE_URL`) so `add` and `list` print working links.
+If the Worker URL differs from `LIVE_URL` in `scripts/kv.mjs`, update it (or
+set `DECK_BASE_URL`) so new links print with the right address. Then upload
+the decks to the live store, from the panel with **Live** selected or with
+the commands above without `--local`.
+
+Free-tier limits that matter: KV allows 1,000 writes a day, and each upload
+writes one key per slide plus two. Four decks of about 20 slides use about
+90 writes.
 
 **A kato8studios.com address:** the domain's DNS is at GoDaddy, so the
 Worker can only use its `workers.dev` address for now. If the domain moves to
