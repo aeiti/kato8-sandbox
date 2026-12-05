@@ -14,12 +14,12 @@ directory = "./public"
 # Link code -> { deck, note, disabled }.
 [[kv_namespaces]]
 binding = "DECKS"
-id = "REPLACE_WITH_NAMESPACE_ID"
+id = "2e4eda6b14f74ddfb6e7712a41920633"
 
 # Deck manifests and slide images.
 [[kv_namespaces]]
 binding = "SLIDES"
-id = "REPLACE_WITH_SLIDES_NAMESPACE_ID"
+id = "a5973241c92843aab01637b90ab79069"
 
 # View logs (deck + note) in the Cloudflare dashboard.
 [observability]
