@@ -31,5 +31,5 @@ enabled = true
 # `npx wrangler secret put GA_API_SECRET`. Until both are set, events are
 # checked and dropped. GA_DEBUG = "1" sends them to GA's DebugView.
 [vars]
-GA_MEASUREMENT_ID = ""
+GA_MEASUREMENT_ID = "G-33P9CH4KNZ"
 GA_DEBUG = "0"
