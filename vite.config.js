@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -6,8 +6,14 @@ import { fileURLToPath } from 'node:url'
 import { devAdmin } from './scripts/dev-admin/plugin.mjs'
 import { devBiosAdmin } from './scripts/dev-admin/bios-plugin.mjs'
 import { devDecksAdmin } from './scripts/dev-admin/decks-plugin.mjs'
+import { devAdminLanGuard } from './scripts/dev-admin/lan-guard.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+// Devices other than this Mac allowed into the admin panels when the dev
+// server is on the network (`npm run dev:lan`). See lan-guard.mjs.
+const adminAllow =
+  process.env.DEV_ADMIN_ALLOW ?? loadEnv('development', __dirname, 'DEV_ADMIN_').DEV_ADMIN_ALLOW
 
 // Deploy target controls the public base path.
 //   dev   -> served at http://localhost:5173/            (base '/')
@@ -79,8 +85,16 @@ function copyRecursive(src, dest) {
 }
 
 export default defineConfig({
-  // devAdmin() is `apply: 'serve'` — dev server only, never in a build.
-  plugins: [react(), externalSiteAssets(), devAdmin(), devBiosAdmin(), devDecksAdmin()],
+  // The dev-admin plugins are `apply: 'serve'` — dev server only, never in
+  // a build. The LAN guard must come before them so it runs first.
+  plugins: [
+    react(),
+    externalSiteAssets(),
+    devAdminLanGuard(adminAllow),
+    devAdmin(),
+    devBiosAdmin(),
+    devDecksAdmin(),
+  ],
   base,
   build: {
     outDir: 'docs',
