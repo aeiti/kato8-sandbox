@@ -63,6 +63,12 @@ export const pages = [
     title: 'Navigate',
     description: '',
   },
+  {
+    path: '/last-light-slides',
+    title: 'Last Light slide viewer',
+    source: 'src/pages/LastLightSlidesPage.jsx',
+    description: 'Demo of the investor slide viewer: the Last Light deck as slides with arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+  },
 ]
 
 export const experiments = [

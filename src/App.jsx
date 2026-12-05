@@ -29,6 +29,7 @@ import PreviewPage from './previews/PreviewPage'
 // their `import` line directly below the next marker. Keep the marker line
 // intact and on its own — the panel splices new imports right after it.
 // ADMIN:PAGE-IMPORTS
+import LastLightSlidesPage from './pages/LastLightSlidesPage'
 import LastLightDeckPage from './pages/LastLightDeckPage'
 
 export default function App() {
@@ -42,7 +43,7 @@ export default function App() {
   const bodyClass = isFullWidthPage ? 'body-2' : 'body'
   // Pages that bring their own top bar and footer render without the
   // main-site Nav and Footer (the Last Light web deck is a standalone page).
-  const STANDALONE_ROUTES = ['/last-light-deck']
+  const STANDALONE_ROUTES = ['/last-light-deck', '/last-light-slides']
   const isStandalone = STANDALONE_ROUTES.includes(location.pathname.replace(/(.)\/$/, '$1'))
 
   // One <Seo> for the whole app, looked up from seo-config.js by route, so
@@ -74,6 +75,7 @@ export default function App() {
       {/* Old address from before the archive existed. */}
       <Route path="/home-usb-background" element={<Navigate to="/archive/home-usb-background" replace />} />
       {/* ADMIN:PAGE-ROUTES — admin-scaffolded page routes insert below this line */}
+      <Route path="/last-light-slides" element={<LastLightSlidesPage />} />
       <Route path="/last-light-deck" element={<LastLightDeckPage />} />
       <Route path="/components" element={<PreviewPage />} />
       <Route path="/components/:name" element={<PreviewPage />} />
