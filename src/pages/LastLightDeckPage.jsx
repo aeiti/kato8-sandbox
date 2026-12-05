@@ -7,10 +7,11 @@ import '../styles/last-light-deck.css'
  * continuous scrolling page, with a sticky section nav that follows the
  * reader, a progress line, and fade-ins as content scrolls into view.
  *
- * DESIGN PREVIEW ONLY. This repo and its Pages site are public, so the
- * financial content (the ask, budget, deal terms, pricing and break-even)
- * is left out. The real deck is served privately through the pitch-decks
- * Worker from the private kato8-decks repo; never paste its numbers here.
+ * DESIGN PREVIEW ONLY. This repo and its Pages site are public, so every
+ * financial figure (the ask, budget, deal terms, pricing and break-even) is
+ * a placeholder (X's). The real deck is served privately through the
+ * pitch-decks Worker from the private kato8-decks repo; never paste its
+ * numbers here.
  *
  * Renders without the main-site Nav/Footer (see STANDALONE_ROUTES in
  * App.jsx): the deck has its own top bar.
@@ -94,10 +95,11 @@ export default function LastLightDeckPage() {
             <li><a href="#model">Business</a></li>
             <li><a href="#team">Team</a></li>
             <li><a href="#roadmap">Roadmap</a></li>
+            <li><a href="#ask">The Ask</a></li>
             <li><a href="#close">Why Now</a></li>
           </ol>
         </nav>
-        <span className="where" aria-hidden="true"><span id="where-n">01</span> / 12</span>
+        <span className="where" aria-hidden="true"><span id="where-n">01</span> / 13</span>
         <div className="progress" aria-hidden="true"><span id="progress"></span></div>
       </header>
 
@@ -287,7 +289,8 @@ export default function LastLightDeckPage() {
         <div className="wrap">
           <header className="frame-head"><h2 className="kicker"><i className="tri" aria-hidden="true"></i>HOW WE MAKE MONEY</h2><span>MODEL: PREMIUM_PC · CONSOLE_AFTER</span></header>
           <h2 className="reveal">One-time premium PC release on Steam. Console after launch.</h2>
-          <div className="cols-2 stats">
+          <div className="cols-3 stats">
+            <div className="stat reveal"><span className="label">TARGET PRICE</span><strong className="accent">$XX.XX</strong><p>Indie sweet spot. Competitive with Project Zomboid, Don’t Starve.</p></div>
             <div className="stat reveal"><span className="label">PLATFORM</span><strong>PC →</strong><p>Steam at launch. Console (Switch / PS / Xbox) within 12 months post-launch.</p></div>
             <div className="stat reveal"><span className="label">REPLAY HORIZON</span><strong>∞</strong><p>Endless run structure. Replay is the product. No DLC required to re-engage players.</p></div>
           </div>
@@ -356,18 +359,74 @@ export default function LastLightDeckPage() {
             <div className="stat reveal"><span className="label">GDD</span><strong>v2.2</strong><p>Authoritative, scope-locked</p></div>
             <div className="stat reveal"><span className="label">SLICE</span><strong>~40%</strong><p>Vertical slice in progress</p></div>
           </div>
-          <p className="small dim">Pre-production and playable demo are complete.</p>
+          <p className="small dim">Full build is 18 months per the investor budget. Pre-production and playable demo are complete.</p>
         </div>
       </section>
 
 
-      <section id="close" data-n="12" data-label="Why Now">
+      <section id="ask" data-n="12" data-label="The Ask">
+        <div className="wrap">
+          <header className="frame-head"><h2 className="kicker"><i className="tri" aria-hidden="true"></i>THE ASK</h2><span>RAISE: $XXXK · TERM: 18MO · REV_SHARE: XX%</span></header>
+          <p className="ask-total reveal">$XXX,XXX</p>
+          <h2 className="reveal">18 months. One game. Shipped.</h2>
+          <div className="ask">
+            <div className="reveal table-wrap">
+              <h3 className="label">BUDGET SCENARIOS — LAST LIGHT</h3>
+              <table className="data grid4">
+                <colgroup><col className="c1" /><col /><col /><col className="c4" /></colgroup>
+                <thead><tr><th>Scenario</th><th className="num">Team</th><th className="num">Overhead</th><th className="num">Total</th></tr></thead>
+                <tbody>
+                  <tr><td className="scn">12 <span className="long">months</span><span className="short">mo</span></td><td className="num">$XXX,XXX</td><td className="num">$XX,XXX</td><td className="num">$XXX,XXX</td></tr>
+                  <tr><td className="scn">15 <span className="long">months</span><span className="short">mo</span></td><td className="num">$XXX,XXX</td><td className="num">$XX,XXX</td><td className="num">$XXX,XXX</td></tr>
+                  <tr className="hot"><td className="scn">18 <span className="long">months · full build</span><span className="short">mo<small>full build</small></span></td><td className="num">$XXX,XXX</td><td className="num">$XX,XXX</td><td className="num">$XXX,XXX</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="reveal table-wrap">
+              <h3 className="label">18-MONTH USE OF FUNDS</h3>
+              <table className="data grid4 funds">
+                <colgroup><col className="c1" /><col /><col /><col className="c4" /></colgroup>
+                <thead><tr><th>Category</th><th className="notes" colSpan="2">Notes</th><th className="num">USD</th></tr></thead>
+                <tbody>
+                  <tr><td>Team compensation</td><td className="notes" colSpan="2">Rev-share team, market-rate equivalent</td><td className="num">$XXX,XXX</td></tr>
+                  <tr><td>Software &amp; tools</td><td className="notes" colSpan="2">Unity, Adobe, GitHub, Jira, Aseprite, comms</td><td className="num">$XX,XXX</td></tr>
+                  <tr><td>Production</td><td className="notes" colSpan="2">QA testing, freelance art passes</td><td className="num">$X,XXX</td></tr>
+                  <tr><td>Legal / admin</td><td className="notes" colSpan="2">CA LLC filing, CPA, rev-share contracts</td><td className="num">$X,XXX</td></tr>
+                  <tr><td>Marketing</td><td className="notes" colSpan="2">Steam capsule, trailer, social</td><td className="num">$XX,XXX</td></tr>
+                  <tr className="hot"><td>Overhead subtotal</td><td className="notes" colSpan="2">Studio ops + production, 18mo</td><td className="num">$XX,XXX</td></tr>
+                </tbody>
+                <tfoot><tr><td colSpan="3">TOTAL ASK</td><td className="num">$XXX,XXX</td></tr></tfoot>
+              </table>
+            </div>
+            <div className="cols-2">
+              <div className="reveal table-wrap">
+                <h3 className="label">DEAL TERMS</h3>
+                <table className="data terms">
+                  <tbody>
+                    <tr><td>Investment (18-month build)</td><td className="num">$XXX,XXX</td></tr>
+                    <tr><td>Investor rev-share</td><td className="num accent">XX%</td></tr>
+                    <tr><td>Founder retains</td><td className="num">XX%</td></tr>
+                    <tr><td>Team rev-share</td><td className="num">XX%</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div className="panel reveal">
+                <h3 className="label accent">BREAK-EVEN — $XX.XX PRICE POINT</h3>
+                <p>Net per unit is $XX.XX after the Steam cut and the investor rev-share. Break-even lands at ~XXK units on the 12-month budget, ~XXK at 15 months, and ~XXK on the full 18-month build.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="close" data-n="13" data-label="Why Now">
         <div className="wrap">
           <header className="frame-head"><h2 className="kicker"><i className="tri" aria-hidden="true"></i>WHY NOW</h2><span>END OF TRANSMISSION · EOF · LAST_LIGHT.PITCH</span></header>
           <h2 className="big reveal">The survival genre has gotten heavier.<br /><span className="accent">We’re betting players want it tighter.</span></h2>
-          <div className="cols-2">
+          <div className="cols-3">
             <div className="panel reveal"><h3 className="label">CLEAR DESIGN</h3><p>A scope-locked GDD. One enemy type, one meter, one pillar idea: restraint.</p></div>
             <div className="panel reveal"><h3 className="label">CLEAR TEAM</h3><p>Seven people, signed, on rev-share. Studio incorporated and operational.</p></div>
+            <div className="panel reveal"><h3 className="label">CLEAR ASK</h3><p>$XXXK, 18 months, XX% rev-share. One game shipped, one investor aligned.</p></div>
           </div>
           <p className="tagline end reveal">You don’t win. <em>You last.</em></p>
         </div>
@@ -378,7 +437,7 @@ export default function LastLightDeckPage() {
       <footer className="foot mono">
         <img src={asset('/assets/sandbox/last-light/kato8-logo.png')} alt="" width="28" height="28" />
         <span>KATO.8 STUDIOS · LAST LIGHT · AUGUST 2026</span>
-        <span className="dim">Design preview · financial details removed</span>
+        <span className="dim">Design preview · figures are placeholders</span>
       </footer>
     </div>
   )
