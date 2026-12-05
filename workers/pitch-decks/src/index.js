@@ -3,11 +3,18 @@
  *
  * Serves unlisted investor links:
  *
+ * Slides decks (a PowerPoint or PDF converted to images):
  *   GET /d/<code>          a Kato.8-branded slide viewer for the link's deck
  *   GET /d/<code>/<n>.jpg  slide n, only while the link is on
  *
- * Decks are uploaded as slide images (see scripts/convert.mjs) into the
- * SLIDES KV namespace, and links live in DECKS; layout in src/deck.js.
+ * Website decks (a hand-built static site, served as is):
+ *   GET /d/<code>          302 to /d/<code>/ (the site's relative URLs need it)
+ *   GET /d/<code>/         the site's index.html
+ *   GET /d/<code>/<path>   one of the site's files, only while the link is on
+ *
+ * Decks are uploaded (slide images, see scripts/convert.mjs; or site files)
+ * into the SLIDES KV namespace, and links live in DECKS; layout in
+ * src/deck.js.
  * Nothing about either is in this repo (which is public), so the links and
  * decks can't be found by reading the code.
  *
@@ -19,7 +26,7 @@
  * scripts/deck.mjs (see README.md).
  */
 
-import { CODE_RE, imageKey, manifestKey } from './deck.js'
+import { CODE_RE, SITE_ENTRY, contentType, deckKind, fileKey, imageKey, isSitePath, manifestKey } from './deck.js'
 
 const BASE_HEADERS = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
@@ -43,40 +50,103 @@ const PAGE_HEADERS = {
   ].join('; '),
 }
 
+// Website decks are our own hand-built pages, so they get their own (looser)
+// policy: everything from the site itself, plus Google Fonts. Still no inline
+// scripts, no other origins, no framing, no forms.
+const SITE_CSP = [
+  "default-src 'self'",
+  "img-src 'self' data:",
+  "media-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "script-src 'self'",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join('; ')
+
 export default {
   async fetch(request, env) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return notFound()
 
     const { pathname } = new URL(request.url)
-    const m = pathname.match(/^\/d\/([^/]+)(?:\/(?:(\d{1,3})\.jpg)?)?$/)
+    // rest: undefined for /d/<code>, '' for /d/<code>/, else the path after it.
+    const m = pathname.match(/^\/d\/([^/]+)(?:\/(.*))?$/)
     if (!m || !CODE_RE.test(m[1])) return notFound()
-    const [, code, slide] = m
+    const [, code, rest] = m
+    // Anything that couldn't be a slide or a site file (traversal, encoded
+    // characters, overlong) is refused before touching KV.
+    if (rest && !isSitePath(rest)) return notFound()
 
     const found = await lookup(env, code)
     if (!found) return notFound()
-    const { deck } = found
 
-    if (slide === undefined) {
-      // Visible in the Cloudflare dashboard's Worker logs and `wrangler tail`.
-      // Only a prefix of the code, so logs don't hold working links.
-      console.log(JSON.stringify({ event: 'view', code: code.slice(0, 6), deck: deck.id, note: found.link.note }))
-      return new Response(renderViewer(code, deck), { headers: PAGE_HEADERS })
-    }
-
-    const n = Number(slide)
-    if (!(n >= 1 && n <= deck.pages)) return notFound()
-    const img = await env.SLIDES.get(imageKey(deck.id, deck.version, n), 'arrayBuffer')
-    if (!img) return notFound()
-    return new Response(img, {
-      headers: {
-        ...BASE_HEADERS,
-        'Content-Type': 'image/jpeg',
-        // Short, private cache: a switched-off link stops serving slides
-        // within minutes, and a new version uses new URLs anyway (?v=).
-        'Cache-Control': 'private, max-age=300',
-      },
-    })
+    return deckKind(found.deck) === 'site' ? serveSite(env, code, found, rest) : serveSlides(env, code, found, rest)
   },
+}
+
+async function serveSlides(env, code, { deck, link }, rest) {
+  if (!rest) {
+    logView(code, deck, link)
+    return new Response(renderViewer(code, deck), { headers: PAGE_HEADERS })
+  }
+
+  const slide = rest.match(/^(\d{1,3})\.jpg$/)
+  if (!slide) return notFound()
+  const n = Number(slide[1])
+  if (!(n >= 1 && n <= deck.pages)) return notFound()
+  const img = await env.SLIDES.get(imageKey(deck.id, deck.version, n), 'arrayBuffer')
+  if (!img) return notFound()
+  return new Response(img, {
+    headers: {
+      ...BASE_HEADERS,
+      'Content-Type': 'image/jpeg',
+      // Short, private cache: a switched-off link stops serving slides
+      // within minutes, and a new version uses new URLs anyway (?v=).
+      'Cache-Control': 'private, max-age=300',
+    },
+  })
+}
+
+async function serveSite(env, code, { deck, link }, rest) {
+  // The site's pages use relative URLs (style.css, assets/x.webp), which
+  // only resolve under /d/<code>/ with the trailing slash.
+  if (rest === undefined) {
+    return new Response(null, {
+      status: 302,
+      headers: { ...BASE_HEADERS, Location: `/d/${code}/`, 'Cache-Control': 'private, no-store' },
+    })
+  }
+
+  const file = rest || deck.entry
+  // Exact match against the uploaded file list: nothing else is ever read.
+  if (!deck.files.includes(file)) return notFound()
+  const body = await env.SLIDES.get(fileKey(deck.id, deck.version, file), 'arrayBuffer')
+  if (!body) return notFound()
+
+  const type = contentType(file)
+  const html = type.startsWith('text/html')
+  if (file === deck.entry) logView(code, deck, link)
+  return new Response(body, {
+    headers: {
+      ...BASE_HEADERS,
+      'Content-Type': type,
+      // Pages are never cached, so a switched-off link stops at once; other
+      // files briefly, like slides.
+      'Cache-Control': html ? 'private, no-store' : 'private, max-age=300',
+      // Also sent for non-HTML files: an SVG opened directly is a document.
+      'Content-Security-Policy': SITE_CSP,
+    },
+  })
+}
+
+/**
+ * Visible in the Cloudflare dashboard's Worker logs and `wrangler tail`.
+ * Only a prefix of the code, so logs don't hold working links.
+ */
+function logView(code, deck, link) {
+  console.log(JSON.stringify({ event: 'view', code: code.slice(0, 6), deck: deck.id, note: link.note }))
 }
 
 /** The link and its deck, or null if either is missing or the link is off. */
@@ -84,7 +154,13 @@ async function lookup(env, code) {
   const link = await env.DECKS.get(code, 'json')
   if (!link || link.disabled || typeof link.deck !== 'string') return null
   const deck = await env.SLIDES.get(manifestKey(link.deck), 'json')
-  if (!deck || !(deck.pages >= 1) || !deck.version) return null
+  if (!deck || !deck.version) return null
+  if (deckKind(deck) === 'site') {
+    const entry = deck.entry || SITE_ENTRY
+    if (!Array.isArray(deck.files) || !deck.files.includes(entry)) return null
+    return { link, deck: { ...deck, entry } }
+  }
+  if (!(deck.pages >= 1)) return null
   return { link, deck }
 }
 

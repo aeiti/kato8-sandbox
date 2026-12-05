@@ -6,6 +6,8 @@
  *
  *   npm run deck -- upload <file.pptx|.pdf> --title "Last Light"   new deck
  *   npm run deck -- upload <file> --deck last-light                new version
+ *   npm run deck -- upload-site <folder> --title "Last Light"      new website deck
+ *   npm run deck -- upload-site <folder> --deck last-light         new version as a website
  *   npm run deck -- decks                                          list decks
  *   npm run deck -- rename <deck-id> --title "…"
  *   npm run deck -- delete-deck <deck-id> --yes                    + its links
@@ -32,6 +34,7 @@ import {
   renameDeck,
   updateLink,
   uploadDeck,
+  uploadSite,
 } from './kv.mjs'
 
 const args = process.argv.slice(2)
@@ -73,6 +76,13 @@ try {
       if (!deckOpt) console.log(`Make a link: npm run deck -- link ${d.id} --note "who it's for"${opts.local ? ' --local' : ''}`)
       break
     }
+    case 'upload-site': {
+      if (!arg) die('Which folder? npm run deck -- upload-site <folder> --title "…"  (or --deck <id>)')
+      const d = await uploadSite({ dir: path.resolve(arg), title, deck: deckOpt }, opts, (s) => console.log(s))
+      console.log(`\n${deckOpt ? 'Updated' : 'Added'} "${d.title}" (website, ${d.fileCount} files). Deck id: ${d.id}`)
+      if (!deckOpt) console.log(`Make a link: npm run deck -- link ${d.id} --note "who it's for"${opts.local ? ' --local' : ''}`)
+      break
+    }
     case 'decks': {
       // One at a time: the local store is a SQLite file that doesn't share.
       const decks = await listDecks(opts)
@@ -80,7 +90,8 @@ try {
       if (decks.length === 0) console.log('No decks yet.')
       for (const d of decks) {
         const n = links.filter((l) => l.deck === d.id)
-        console.log(`${d.id}\n     "${d.title}", ${d.pages} slides, updated ${day(d.updated)} from ${d.source}\n     ${n.length} link(s), ${n.filter((l) => !l.disabled).length} on`)
+        const kind = d.kind === 'site' ? `website, ${d.fileCount} files` : `slides, ${d.pages} slides`
+        console.log(`${d.id}\n     "${d.title}", ${kind}, updated ${day(d.updated)} from ${d.source}\n     ${n.length} link(s), ${n.filter((l) => !l.disabled).length} on`)
       }
       break
     }
@@ -127,7 +138,7 @@ try {
       break
     }
     default:
-      die('Usage: npm run deck -- upload|decks|rename|delete-deck|link|list|disable|enable|remove …  [--local]\nSee the top of scripts/deck.mjs.')
+      die('Usage: npm run deck -- upload|upload-site|decks|rename|delete-deck|link|list|disable|enable|remove …  [--local]\nSee the top of scripts/deck.mjs.')
   }
 } catch (err) {
   die(err.message)

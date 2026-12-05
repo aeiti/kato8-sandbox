@@ -71,6 +71,10 @@
     @media (max-width: 860px) { .upform { grid-template-columns: 1fr; } }
     input[type=file] { width: 100%; font: inherit; font-size: 13px; padding: 5px; border: 1px dashed #c7c7d6; border-radius: 8px; background: #fafafd; }
     .hint { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+    .upsep { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+    .kind { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #ecebf6; color: #4b4b7a; }
+    .kind.site { background: #fdeef1; color: var(--pink-ink); }
+    .sub .hint { margin: 6px 0 0; }
 
     .status { margin-top: 12px; font-size: 13px; color: var(--ink); display: none; align-items: center; gap: 10px; }
     .status.show { display: flex; }
@@ -147,7 +151,22 @@
           <button class="btn btn--primary" type="submit" id="upload">Upload deck</button>
         </form>
         <p class="hint">The file is turned into slide images on this Mac (PowerPoint may open briefly; it takes 5–20 seconds), then stored with the Worker.
-          Then make a link per investor below, so you can switch them off one at a time. To change a deck later, use <b>Upload new version</b> on it: its links keep working and show the new slides.</p>
+          Then make a link per investor below, so you can switch them off one at a time. To change a deck later, use <b>Upload slides version</b> on it: its links keep working and show the new slides.</p>
+        <hr class="upsep" />
+        <form class="upform" id="siteform" autocomplete="off">
+          <div class="field">
+            <label for="s-dir">Or a website: its folder on this Mac</label>
+            <input type="text" id="s-dir" required spellcheck="false" />
+          </div>
+          <div class="field">
+            <label for="s-title">Title (shown in this panel)</label>
+            <input type="text" id="s-title" placeholder="Last Light" required maxlength="200" />
+          </div>
+          <button class="btn btn--primary" type="submit" id="site-upload">Upload website deck</button>
+        </form>
+        <p class="hint">A hand-built static site: a folder with an <code>index.html</code> and its CSS, scripts, images and fonts, linked with relative URLs.
+          Only folders inside <code id="sites-root">~/GitHub/kato8-decks</code> are accepted. Links open the site as is, without the slide viewer.
+          Use <b>Upload website version</b> on a deck to replace it with a newer copy of the folder.</p>
         <div class="status" id="status"><span class="spinner"></span><span id="status-text"></span></div>
       </div>
     </div>
@@ -246,6 +265,9 @@
     setTimeout(() => input.focus())
   }
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+  // Decks from before website decks have no kind: they're slides.
+  const isSite = (deck) => deck.kind === 'site'
+  const size = (deck) => (isSite(deck) ? plural(deck.fileCount, 'file') : plural(deck.pages, 'slide'))
 
   function setStore(store) {
     state.store = store
@@ -335,18 +357,21 @@
     const mode = state.ui[deck.id]
     const toggleMode = (m) => { state.ui[deck.id] = mode === m ? null : m; state.focusNext = mode !== m; render() }
 
+    const site = isSite(deck)
     const head = el('div', { class: 'deck__head' },
       thumb,
       el('div', { class: 'deck__info' },
         el('div', { class: 'deck__titlerow' },
           el('span', { class: 'deck__title', text: deck.title }),
+          el('span', { class: 'kind' + (site ? ' site' : ''), text: site ? 'Website' : 'Slides' }),
           el('button', { class: 'btn btn--sm', text: mode === 'rename' ? 'Cancel' : 'Rename', onclick: () => toggleMode('rename') }),
         ),
-        el('span', { class: 'deck__meta', text: `${plural(deck.pages, 'slide')} · updated ${day(deck.updated)} · ${plural(all.length, 'link')}, ${on} on` }),
+        el('span', { class: 'deck__meta', text: `${size(deck)} · updated ${day(deck.updated)} · ${plural(all.length, 'link')}, ${on} on` }),
         el('span', { class: 'deck__meta' }, 'From ', el('code', { text: deck.source || '?' })),
         el('div', { class: 'deck__acts' },
           el('button', { class: 'btn btn--sm btn--primary', text: mode === 'link' ? 'Cancel' : '+ New link', onclick: () => toggleMode('link') }),
-          el('button', { class: 'btn btn--sm', text: busy ? 'Uploading…' : 'Upload new version', disabled: busy ? '' : null, onclick: () => fileInput.click() }),
+          el('button', { class: 'btn btn--sm', text: busy ? 'Uploading…' : 'Upload slides version', disabled: busy ? '' : null, onclick: () => fileInput.click() }),
+          el('button', { class: 'btn btn--sm', text: mode === 'site' ? 'Cancel' : 'Upload website version', disabled: busy ? '' : null, onclick: () => toggleMode('site') }),
           el('button', { class: 'btn btn--sm btn--danger', text: 'Delete deck', onclick: (e) => removeDeck(deck, all.length, e.target) }),
           fileInput,
         ),
@@ -355,6 +380,7 @@
     const parts = [head]
     if (mode === 'rename') parts.push(renameForm(deck))
     if (mode === 'link') parts.push(newLinkForm(deck))
+    if (mode === 'site') parts.push(siteVersionForm(deck, all.length))
     if (state.created && state.created.deck === deck.id) parts.push(createdBox(state.created))
     if (links.length) parts.push(...links.flatMap((l) => renderLink(l)))
     else parts.push(el('div', { class: 'nolinks', text: all.length ? 'No links match.' : 'No links yet. Use "+ New link" to make one for an investor.' }))
@@ -374,6 +400,42 @@
         await load()
       } catch (err) { toast(err.message, true); save.disabled = false }
     } }, input, save)
+    focusOnce(input)
+    return form
+  }
+
+  /** Upload a website folder as a new version of a deck (of either kind). */
+  function siteVersionForm(deck, linkCount) {
+    const root = (state.info && state.info.sitesRoot) || '~/GitHub/kato8-decks'
+    const input = el('input', { type: 'text', value: `${root}/${deck.id}`, spellcheck: 'false', 'aria-label': 'Website folder' })
+    const save = el('button', { class: 'btn btn--sm btn--primary', type: 'submit', text: 'Upload website' })
+    const form = el('form', { class: 'sub', onsubmit: async (e) => {
+      e.preventDefault()
+      const dir = input.value.trim()
+      if (!dir) return toast('Enter the website folder.', true)
+      const msg = `Replace ${isSite(deck) ? 'the website' : 'the slides'} of "${deck.title}" with the website in ${dir}?\n\n` +
+        (linkCount ? `All ${plural(linkCount, 'link')} to this deck will show the new version straight away. ` : '') +
+        'The previous version is deleted.'
+      if (!confirm(msg)) return
+      state.uploading.add(deck.id)
+      state.ui[deck.id] = null
+      render()
+      showStatus(`Uploading the website for ${deck.title}…`)
+      try {
+        const d = await api('POST', `/sites/${deck.id}`, { dir })
+        toast(`Updated "${d.title}" (website, ${plural(d.fileCount, 'file')})`)
+      } catch (err) {
+        toast(err.message, true)
+        state.ui[deck.id] = 'site'
+      } finally {
+        hideStatus()
+        state.uploading.delete(deck.id)
+        await load()
+      }
+    } },
+      el('div', { class: 'inline' }, input, save),
+      el('p', { class: 'hint', text: `A folder inside ${root} with an index.html at its top level.` }),
+    )
     focusOnce(input)
     return form
   }
@@ -463,7 +525,7 @@
   }
 
   async function removeDeck(deck, linkCount, btn) {
-    const msg = `Delete "${deck.title}"?\n\nThis deletes its ${plural(deck.pages, 'slide')} and ${plural(linkCount, 'link')} for good. ` +
+    const msg = `Delete "${deck.title}"?\n\nThis deletes its ${size(deck)} and ${plural(linkCount, 'link')} for good. ` +
       `Anyone with one of those links sees "not available". This can't be undone.`
     if (!confirm(msg)) return
     btn.disabled = true
@@ -478,7 +540,7 @@
   async function uploadVersion(deck, file, linkCount) {
     const problem = checkFile(file)
     if (problem) return toast(problem, true)
-    const msg = `Replace the slides of "${deck.title}" with ${file.name}?\n\n` +
+    const msg = `Replace ${isSite(deck) ? 'the website' : 'the slides'} of "${deck.title}" with the slides from ${file.name}?\n\n` +
       (linkCount ? `All ${plural(linkCount, 'link')} to this deck will show the new slides straight away. ` : '') +
       'The previous version is deleted.'
     if (!confirm(msg)) return render()
@@ -533,6 +595,33 @@
     }
   })
 
+  $('siteform').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const dir = $('s-dir').value.trim()
+    const title = $('s-title').value.trim()
+    const problem = !dir ? 'Enter the website folder.' : title ? null : 'A title is required.'
+    if (problem) return toast(problem, true)
+    const btn = $('site-upload')
+    btn.disabled = true
+    btn.textContent = 'Uploading…'
+    showStatus('Uploading the website…')
+    try {
+      const d = await api('POST', '/sites', { dir, title })
+      toast(`Added "${d.title}" (website, ${plural(d.fileCount, 'file')}). Make a link for it below.`)
+      $('siteform').reset()
+      $('s-dir').value = ''
+      state.ui = { [d.id]: 'link' }
+      state.focusNext = true
+      await load()
+    } catch (err) {
+      toast(err.message, true)
+    } finally {
+      hideStatus()
+      btn.disabled = false
+      btn.textContent = 'Upload website deck'
+    }
+  })
+
   $('filter').addEventListener('input', render)
   $('refresh').addEventListener('click', load)
   $('store-live').addEventListener('click', () => setStore('live'))
@@ -545,6 +634,10 @@
       state.info = { liveReady: false }
     }
     $('store-live').disabled = !state.info.liveReady
+    if (state.info.sitesRoot) {
+      $('sites-root').textContent = state.info.sitesRoot
+      $('s-dir').placeholder = `${state.info.sitesRoot}/last-light`
+    }
     let saved = null
     try { saved = localStorage.getItem('decks-store') } catch {}
     setStore(state.info.liveReady ? (saved === 'local' ? 'local' : 'live') : 'local')

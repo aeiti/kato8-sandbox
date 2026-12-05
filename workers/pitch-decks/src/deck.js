@@ -4,15 +4,25 @@
  *
  * Storage (two KV namespaces, neither in this public repo):
  *
- *   SLIDES  deck:<deckId>                 → manifest (JSON, also the key's metadata)
- *             { id, title, pages, width, height, version, updated, source }
- *           img:<deckId>:<version>:<n>    → slide n as JPEG (n from 1)
+ *   SLIDES  deck:<deckId>                     → manifest (JSON value; summary as metadata)
+ *             slides: { id, title, kind: 'slides', pages, width, height, version, updated, source }
+ *             site:   { id, title, kind: 'site', entry: 'index.html', fileCount,
+ *                       files: [sorted relative paths], version, updated, source }
+ *           img:<deckId>:<version>:<n>        → slide n as JPEG (n from 1), slides decks
+ *           file:<deckId>:<version>:<path>    → one file of a website deck (raw bytes)
  *
- *   DECKS   <code>                         → link (JSON, also the key's metadata)
+ *   DECKS   <code>                             → link (JSON, also the key's metadata)
  *             { deck: <deckId>, note, disabled, created }
  *
- * A new upload of a deck writes its images under a new version, then swaps
- * the manifest, so every link to the deck moves to the new slides at once.
+ * A missing `kind` means 'slides' (decks uploaded before website decks
+ * existed). KV metadata is capped at 1024 bytes, too small for a site's file
+ * list, so the key's VALUE holds the full manifest (what the Worker reads)
+ * and its METADATA only a summary (deckSummary; what listing reads). Older
+ * slides decks have the full manifest in both, which is also a valid summary.
+ *
+ * A new upload of a deck writes its images or files under a new version,
+ * then swaps the manifest, so every link to the deck moves to the new
+ * version at once; the old version's keys are deleted afterwards.
  */
 
 // Link codes are 16 random bytes as base64url (22 chars, 128 bits): far too
@@ -25,8 +35,70 @@ export const DECK_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 export const MAX_PAGES = 200
 
+// Website decks: limits checked at upload time.
+export const MAX_SITE_FILES = 2000
+export const MAX_SITE_FILE_BYTES = 25 * 1024 * 1024 // KV's per-value limit
+export const MAX_SITE_BYTES = 100 * 1024 * 1024
+export const SITE_ENTRY = 'index.html'
+
 export const manifestKey = (deckId) => `deck:${deckId}`
 export const imageKey = (deckId, version, n) => `img:${deckId}:${version}:${n}`
+export const fileKey = (deckId, version, filePath) => `file:${deckId}:${version}:${filePath}`
+
+/** 'site' or 'slides' (the default, for decks from before kinds existed). */
+export const deckKind = (deck) => (deck && deck.kind === 'site' ? 'site' : 'slides')
+
+const SITE_PATH_RE = /^[A-Za-z0-9._/-]{1,200}$/
+
+/**
+ * A website file's path relative to the site's folder, as stored and as it
+ * appears in /d/<code>/<path>. Plain characters only, no leading slash, no
+ * empty, `.` or `..` segments. The Worker checks this before touching KV;
+ * the upload refuses any file whose path fails it.
+ */
+export function isSitePath(p) {
+  if (typeof p !== 'string' || !SITE_PATH_RE.test(p)) return false
+  return p.split('/').every((seg) => seg !== '' && seg !== '.' && seg !== '..')
+}
+
+const CONTENT_TYPES = {
+  html: 'text/html; charset=utf-8',
+  htm: 'text/html; charset=utf-8',
+  css: 'text/css; charset=utf-8',
+  js: 'text/javascript; charset=utf-8',
+  mjs: 'text/javascript; charset=utf-8',
+  json: 'application/json; charset=utf-8',
+  txt: 'text/plain; charset=utf-8',
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  gif: 'image/gif',
+  ico: 'image/x-icon',
+  woff: 'font/woff',
+  woff2: 'font/woff2',
+  ttf: 'font/ttf',
+  otf: 'font/otf',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+}
+
+/** Content-Type for a website file, by extension. */
+export function contentType(filePath) {
+  const ext = String(filePath).split('/').pop().split('.').slice(1).pop()
+  return CONTENT_TYPES[(ext || '').toLowerCase()] || 'application/octet-stream'
+}
+
+/** What goes in the manifest key's metadata: small enough for KV's 1024 bytes. */
+export function deckSummary(manifest) {
+  const kind = deckKind(manifest)
+  const { id, title, version, updated, source } = manifest
+  return kind === 'site'
+    ? { id, title, kind, fileCount: manifest.fileCount, version, updated, source }
+    : { id, title, kind, pages: manifest.pages, width: manifest.width, height: manifest.height, version, updated, source }
+}
 
 export function slugify(title) {
   return (
