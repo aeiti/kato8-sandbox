@@ -46,6 +46,12 @@ export const pages = [
     source: 'src/pages/LastLightDeckPage.jsx',
     description: 'The Last Light pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
   },
+  {
+    path: '/last-light-slides',
+    title: 'Last Light slide viewer',
+    source: 'src/pages/LastLightSlidesPage.jsx',
+    description: 'Demo of the investor slide viewer: the Last Light deck as slides with arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+  },
 ]
 
 export const experiments = [

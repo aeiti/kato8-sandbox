@@ -1,0 +1,78 @@
+/* Slide viewer demo (/last-light-slides). Mirrors the page the pitch-decks
+   Worker renders for slide decks (workers/pitch-decks/src/index.js), scoped
+   under .slide-viewer and using the site's colour tokens. */
+
+html.slide-viewer-page, html.slide-viewer-page body { background: var(--dark-cobalt); }
+
+.slide-viewer {
+  background: var(--dark-cobalt); color: var(--light-pearl);
+  font-family: "Reem Kufi", system-ui, sans-serif;
+  display: flex; flex-direction: column; min-height: 100vh;
+}
+.slide-viewer *, .slide-viewer *::before, .slide-viewer *::after { box-sizing: border-box; }
+.slide-viewer > header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px clamp(16px, 4vw, 40px);
+}
+.slide-viewer > header img { height: 44px; width: auto; display: block; }
+.slide-viewer .tag {
+  font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--squid-pink); border: 1px solid currentColor;
+  border-radius: 999px; padding: 4px 12px;
+}
+.slide-viewer main { flex: 1; width: 100%; max-width: 1400px; margin: 0 auto; padding: 4px clamp(16px, 4vw, 40px) 20px; }
+.slide-viewer h1 { font-weight: 600; font-size: clamp(22px, 3vw, 30px); line-height: 1.2; margin: 0 0 14px; color: inherit; font-family: inherit; }
+
+/* Slide fits the width, and the height left after header, title and controls. */
+.slide-viewer .stage, .slide-viewer .bar, .slide-viewer .progress {
+  width: min(100%, calc((100vh - 260px) * var(--ratio)));
+  min-width: min(100%, 320px); margin: 0 auto;
+}
+.slide-viewer .stage {
+  position: relative; aspect-ratio: var(--ratio);
+  background: #000; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.slide-viewer .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.slide-viewer .hit { position: absolute; top: 0; bottom: 0; width: 35%; border: 0; background: none; padding: 0; cursor: pointer; }
+.slide-viewer .hit.prev { left: 0; cursor: w-resize; }
+.slide-viewer .hit.next { right: 0; cursor: e-resize; }
+.slide-viewer .stage:fullscreen { width: 100vw; max-width: none; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.slide-viewer .stage:-webkit-full-screen { width: 100vw; height: 100vh; border-radius: 0; }
+
+.slide-viewer .bar { display: flex; align-items: center; gap: 10px; padding: 12px 2px 8px; }
+.slide-viewer .bar .spacer { flex: 1; }
+.slide-viewer .ctl {
+  appearance: none; border: 1px solid rgba(244, 241, 236, .25); background: transparent; color: var(--light-pearl);
+  font: inherit; font-size: 18px; line-height: 1; width: 40px; height: 36px; border-radius: 8px; cursor: pointer;
+}
+.slide-viewer .ctl:hover:not(:disabled) { border-color: var(--squid-pink); color: var(--squid-pink); }
+.slide-viewer .ctl:disabled { opacity: .3; cursor: default; }
+.slide-viewer .ctl:focus-visible { outline: 2px solid var(--squid-pink); outline-offset: 2px; }
+.slide-viewer .count { font-size: 15px; min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+.slide-viewer .progress { height: 3px; background: rgba(244, 241, 236, .12); border-radius: 3px; overflow: hidden; }
+.slide-viewer .progress span { display: block; height: 100%; background: var(--squid-pink); transition: width .2s; }
+.slide-viewer .hint { text-align: center; opacity: .55; font-size: 14px; margin: 14px 0 0; }
+@media (hover: none) { .slide-viewer .hint { display: none; } }
+
+/* Phones: all slides stacked, scroll down. Larger screens: one at a time. */
+.slide-viewer .scroll { display: none; }
+@media (max-width: 760px) {
+  .slide-viewer .stage, .slide-viewer .bar, .slide-viewer .progress, .slide-viewer .hint { display: none; }
+  .slide-viewer .scroll { display: flex; flex-direction: column; gap: 14px; }
+  .slide-viewer .scroll figure {
+    margin: 0; position: relative; aspect-ratio: var(--ratio);
+    background: #000; border-radius: 8px; overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+  }
+  .slide-viewer .scroll img { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .slide-viewer .scroll figcaption {
+    position: absolute; right: 8px; bottom: 6px; font-size: 11px; line-height: 1.6;
+    background: rgba(27, 27, 38, .7); padding: 0 7px; border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.slide-viewer > footer { text-align: center; font-size: 13px; opacity: .5; padding: 16px; }
