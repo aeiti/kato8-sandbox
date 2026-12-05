@@ -13,7 +13,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
-import { CODE_RE, parseSlidesId } from '../src/deck.js'
+import { CODE_RE, editUrl, parseDeck } from '../src/deck.js'
 
 const run = promisify(execFile)
 
@@ -53,10 +53,11 @@ async function wrangler({ local }, ...args) {
 function clean(deck) {
   const title = String(deck.title ?? '').trim().slice(0, 200)
   const note = String(deck.note ?? '').trim().slice(0, 300)
-  const slides = parseSlidesId(deck.slides)
+  // A stored bare id keeps its kind; a pasted link decides it afresh.
+  const parsed = parseDeck(deck.slides, deck.kind)
   if (!title) throw new Error('A title is required (it\'s shown on the page).')
-  if (!slides) throw new Error('That isn\'t a Google Slides link.')
-  const out = { title, slides, note, disabled: Boolean(deck.disabled), created: deck.created || new Date().toISOString() }
+  if (!parsed) throw new Error('That isn\'t a Google Slides or Drive link.')
+  const out = { title, slides: parsed.id, kind: parsed.kind, note, disabled: Boolean(deck.disabled), created: deck.created || new Date().toISOString() }
   if (Buffer.byteLength(JSON.stringify(out)) > 1000) throw new Error('Title and note are too long; shorten them.')
   return out
 }
@@ -71,12 +72,12 @@ function checkCode(code) {
   if (!CODE_RE.test(code ?? '')) throw new Error('Not a link code.')
 }
 
-/** All links, newest first: [{ code, url, title, slides, note, disabled, created }]. */
+/** All links, newest first: [{ code, url, edit, title, slides, kind, note, disabled, created }]. */
 export async function listDecks(opts) {
   const out = await wrangler(opts, 'kv', 'key', 'list')
   const rows = JSON.parse(out.slice(out.indexOf('[')))
   return rows
-    .map(({ name, metadata = {} }) => ({ code: name, url: linkFor(name, opts), ...metadata }))
+    .map(({ name, metadata = {} }) => ({ code: name, url: linkFor(name, opts), edit: editUrl(metadata), ...metadata }))
     .sort((a, b) => String(b.created ?? '').localeCompare(String(a.created ?? '')))
 }
 
@@ -85,7 +86,7 @@ export async function addDeck(fields, opts) {
   const deck = clean({ ...fields, disabled: false, created: undefined })
   const code = randomBytes(16).toString('base64url')
   await put(code, deck, opts)
-  return { code, url: linkFor(code, opts), ...deck }
+  return { code, url: linkFor(code, opts), edit: editUrl(deck), ...deck }
 }
 
 /** Change a link's title, note, deck or on/off state. Keeps its code. */
@@ -93,10 +94,10 @@ export async function updateDeck(code, changes, opts) {
   checkCode(code)
   const current = (await listDecks(opts)).find((d) => d.code === code)
   if (!current) throw new Error('No such link.')
-  const { code: _c, url: _u, ...rest } = current
+  const { code: _c, url: _u, edit: _e, ...rest } = current
   const deck = clean({ ...rest, ...changes, created: current.created })
   await put(code, deck, opts)
-  return { code, url: linkFor(code, opts), ...deck }
+  return { code, url: linkFor(code, opts), edit: editUrl(deck), ...deck }
 }
 
 export async function removeDeck(code, opts) {

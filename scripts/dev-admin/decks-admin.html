@@ -122,7 +122,7 @@
       <div class="card__body">
         <form class="newform" id="newform" autocomplete="off">
           <div class="field">
-            <label for="f-slides">Google Slides link</label>
+            <label for="f-slides">Google Slides or Drive link</label>
             <input type="text" id="f-slides" placeholder="https://docs.google.com/presentation/d/…" required />
           </div>
           <div class="field">
@@ -135,7 +135,8 @@
           </div>
           <button class="btn btn--primary" type="submit" id="create">Create link</button>
         </form>
-        <p class="hint">In Slides, set <b>Share → General access</b> to <b>Anyone with the link: Viewer</b>, or the page shows a Google error.
+        <p class="hint">In Slides or Drive, set <b>Share → General access</b> to <b>Anyone with the link: Viewer</b>, or the page shows a Google error.
+          Native Google Slides decks look best; PowerPoint and PDF files in Drive show in Drive's viewer.
           Each link is separate: make one per investor so you can switch them off one at a time.</p>
         <div class="created" id="created">
           <div class="row">
@@ -240,9 +241,6 @@
     }
   }
 
-  function slidesUrl(id) {
-    return `https://docs.google.com/presentation/d/${id}/edit`
-  }
 
   function render() {
     const q = $('filter').value.trim().toLowerCase()
@@ -258,14 +256,14 @@
       groups.get(d.slides).push(d)
     }
     const out = []
-    for (const [slides, links] of groups) {
+    for (const [, links] of groups) {
       const live = links.filter((l) => !l.disabled).length
       out.push(el('div', { class: 'deck' },
         el('div', { class: 'deck__head' },
           el('span', { class: 'deck__title', text: links[0].title }),
           el('span', { class: 'date', text: `${links.length} link${links.length === 1 ? '' : 's'}, ${live} on` }),
           el('span', { class: 'spacer' }),
-          el('a', { class: 'btn btn--sm', href: slidesUrl(slides), target: '_blank', rel: 'noopener noreferrer', text: 'Edit in Slides ↗' }),
+          el('a', { class: 'btn btn--sm', href: links[0].edit, target: '_blank', rel: 'noopener noreferrer', text: links[0].kind === 'file' ? 'Open in Drive ↗' : 'Edit in Slides ↗' }),
           el('button', { class: 'btn btn--sm', text: '+ Link for another investor', onclick: () => prefill(links[0]) }),
         ),
         ...links.flatMap(renderLink),
@@ -305,7 +303,7 @@
   }
 
   function prefill(d) {
-    $('f-slides').value = slidesUrl(d.slides)
+    $('f-slides').value = d.edit
     $('f-title').value = d.title
     $('f-note').value = ''
     $('f-note').focus()

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import worker from '../src/index.js'
-import { parseSlidesId, embedUrl } from '../src/deck.js'
+import { parseDeck, parseSlidesId, embedUrl, editUrl } from '../src/deck.js'
 
 const SLIDES = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abc'
 const CODE = 'q3Zk8V1nT0bXyR5mW2pLcA'
@@ -26,7 +26,8 @@ test('a live code shows the deck embedded', async () => {
   const res = await get(`/d/${CODE}`, env({ [CODE]: { title: 'Seed deck', slides: SLIDES } }))
   assert.equal(res.status, 200)
   const body = await res.text()
-  assert.ok(body.includes(`src="${embedUrl(SLIDES).replaceAll('&', '&amp;')}"`))
+  assert.ok(body.includes(`src="${embedUrl({ slides: SLIDES }).replaceAll('&', '&amp;')}"`))
+  assert.ok(body.includes('docs.google.com/presentation/d/'))
   assert.ok(body.includes('<h1>Seed deck</h1>'))
 })
 
@@ -43,7 +44,7 @@ test('every response is noindex and uncached', async () => {
     assert.match(res.headers.get('X-Robots-Tag'), /noindex/)
     assert.match(res.headers.get('Cache-Control'), /no-store/)
     assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer')
-    assert.match(res.headers.get('Content-Security-Policy'), /frame-src https:\/\/docs\.google\.com/)
+    assert.match(res.headers.get('Content-Security-Policy'), /frame-src https:\/\/docs\.google\.com https:\/\/drive\.google\.com/)
   }
 })
 
@@ -101,5 +102,37 @@ test('parseSlidesId accepts the usual Slides links and bare ids', () => {
 test('parseSlidesId rejects things that are not Slides ids', () => {
   for (const s of ['', 'abc', 'https://example.com/', '"><script>alert(1)</script>', undefined]) {
     assert.equal(parseSlidesId(s), null, String(s))
+  }
+})
+
+test('a Drive file (PowerPoint, PDF) is shown in Drive\'s viewer', async () => {
+  const res = await get(`/d/${CODE}`, env({ [CODE]: { title: 'USB', slides: SLIDES, kind: 'file' } }))
+  assert.equal(res.status, 200)
+  const body = await res.text()
+  assert.ok(body.includes(`src="https://drive.google.com/file/d/${SLIDES}/preview"`))
+  assert.ok(!body.includes('docs.google.com/presentation'))
+})
+
+test('parseDeck tells native Slides from Drive files', () => {
+  const cases = [
+    [`https://docs.google.com/presentation/d/${SLIDES}/edit?usp=sharing`, 'slides'],
+    // PowerPoint stored in Drive, opened in Slides' Office mode
+    [`https://docs.google.com/presentation/d/${SLIDES}/edit?usp=drive_link&ouid=1123&rtpof=true&sd=true`, 'file'],
+    [`https://drive.google.com/file/d/${SLIDES}/view?usp=drive_link`, 'file'],
+    [`https://drive.google.com/file/u/0/d/${SLIDES}/view`, 'file'],
+    [`https://drive.google.com/open?id=${SLIDES}`, 'file'],
+  ]
+  for (const [url, kind] of cases) assert.deepEqual(parseDeck(url), { id: SLIDES, kind }, url)
+})
+
+test('a bare id keeps the kind it was stored with', () => {
+  assert.deepEqual(parseDeck(SLIDES, 'file'), { id: SLIDES, kind: 'file' })
+  assert.deepEqual(parseDeck(SLIDES), { id: SLIDES, kind: 'slides' })
+  assert.deepEqual(parseDeck(SLIDES, 'bogus'), { id: SLIDES, kind: 'slides' })
+})
+
+test('editUrl round-trips through parseDeck to the same deck', () => {
+  for (const kind of ['slides', 'file']) {
+    assert.deepEqual(parseDeck(editUrl({ slides: SLIDES, kind })), { id: SLIDES, kind }, kind)
   }
 })

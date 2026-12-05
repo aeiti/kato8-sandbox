@@ -9,7 +9,7 @@
  * Each KV entry is JSON (also stored as the key's metadata, so the CLI can
  * list everything in one call):
  *
- *   { "title": "Seed round deck", "slides": "<Google Slides file id>",
+ *   { "title": "Seed round deck", "slides": "<Drive file id>", "kind": "slides"|"file",
  *     "note": "who it's for (optional)", "disabled": false, "created": "..." }
  *
  * Unknown, malformed and disabled codes all get the same 404, so a visitor
@@ -19,7 +19,7 @@
  * Manage links with scripts/deck.mjs (see README.md).
  */
 
-import { CODE_RE, SLIDES_ID_RE, embedUrl } from './deck.js'
+import { CODE_RE, SLIDES_ID_RE, editUrl, embedUrl } from './deck.js'
 
 const BASE_HEADERS = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
@@ -31,7 +31,7 @@ const BASE_HEADERS = {
     "img-src 'self'",
     "style-src 'unsafe-inline' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',
-    'frame-src https://docs.google.com',
+    'frame-src https://docs.google.com https://drive.google.com',
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "form-action 'none'",
@@ -88,10 +88,14 @@ export function renderDeck(deck) {
     `<main>
       <h1>${title}</h1>
       <div class="frame">
-        <iframe src="${escapeHtml(embedUrl(deck.slides))}" title="${title}"
+        <iframe src="${escapeHtml(embedUrl(deck))}" title="${title}"
           allowfullscreen referrerpolicy="no-referrer"></iframe>
       </div>
-      <p class="hint">Use the full-screen button in the deck's toolbar to present.</p>
+      <p class="hint">${
+        deck.kind === 'file'
+          ? 'Scroll inside the deck to move through the slides, or use the pop-out button at its top right to view it larger.'
+          : "Use the full-screen button in the deck's toolbar to present."
+      }<br>Deck not showing? <a href="${escapeHtml(editUrl(deck))}" target="_blank" rel="noopener noreferrer">Open it directly</a>.</p>
     </main>`,
   )
 }
@@ -135,7 +139,8 @@ function page(title, main) {
     box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
   }
   .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .hint { text-align: center; opacity: .6; font-size: 14px; margin: 14px 0 0; }
+  .hint { text-align: center; opacity: .6; font-size: 14px; margin: 14px 0 0; line-height: 1.6; }
+  .hint a { color: var(--squid-pink); }
   .gone { display: grid; place-content: center; text-align: center; }
   .gone p { opacity: .7; }
   footer { text-align: center; font-size: 13px; opacity: .5; padding: 16px; }

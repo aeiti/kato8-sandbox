@@ -37,8 +37,16 @@ The terminal commands below do the same things.
 
 ## Adding a deck
 
-1. In Google Slides, click **Share** and set **General access** to **Anyone
-   with the link: Viewer**. Without this the page shows a Google error.
+1. In Google Slides or Drive, click **Share** and set **General access** to
+   **Anyone with the link: Viewer**. Without this the deck area stays blank.
+   In the same dialog's ⚙ settings, consider unticking **Viewers can
+   download, print and copy**.
+
+   Native Google Slides decks use Slides' embed, which looks best. PowerPoint
+   or PDF files stored in Drive (links with `rtpof=true`, or
+   `drive.google.com/file/d/…`) still work, shown in Drive's viewer. To get
+   the Slides look for a PowerPoint, open it and use **File → Save as Google
+   Slides**, then make the link from the new copy.
 2. Create the link (or use the admin panel):
 
    ```bash
