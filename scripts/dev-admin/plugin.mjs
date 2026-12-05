@@ -256,8 +256,9 @@ function listSeoRoutes(seoSrc, findBlock) {
 
 /**
  * Every concrete page route in App.jsx (`<Route path="/x" element={<X />}`),
- * with the source file its component is imported from. Skips `/` and
- * parameterized routes (`/:slug`), which aren't standalone pages.
+ * with the source file its component is imported from. Skips `/`,
+ * parameterized routes (`/:slug`), and `<Navigate>` redirects (old
+ * addresses kept alive), none of which are standalone pages.
  */
 function listAppRoutes(appSrc) {
   const imports = {}
@@ -267,7 +268,7 @@ function listAppRoutes(appSrc) {
   const routes = []
   for (const m of appSrc.matchAll(/<Route\s+path="([^"]+)"\s+element=\{<(\w+)/g)) {
     const [, routePath, component] = m
-    if (routePath === '/' || routePath.includes(':')) continue
+    if (routePath === '/' || routePath.includes(':') || component === 'Navigate') continue
     routes.push({ path: routePath, component, source: imports[component] || null })
   }
   return routes
@@ -748,6 +749,12 @@ export function devAdmin() {
               for (const e of readBlock(homeSrc, LISTING_BLOCKS[name].anchor)) {
                 ;(listed[e.path] ||= []).push(name)
               }
+            }
+            // Retired pages are listed on /archive (src/data/archive.js),
+            // not on the home page; count that as listed.
+            const archiveSrc = fs.readFileSync(path.join(root, 'src/data/archive.js'), 'utf8')
+            for (const m of archiveSrc.matchAll(/^\s*path: '([^']+)'/gm)) {
+              ;(listed[m[1]] ||= []).push('archive')
             }
             // Read from disk (not ssrLoadModule, whose cache lags a write
             // made a moment earlier, e.g. right after "Create file & route").

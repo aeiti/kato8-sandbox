@@ -445,12 +445,14 @@
     // Routes that would otherwise slip through: not on any home listing
     // (unreachable from the sandbox index) or without an SEO entry (no
     // prerendered OG page). Listing status uses the in-memory state, so an
-    // unsaved "Add to Pages" clears it immediately.
+    // unsaved "Add to Pages" clears it immediately. Archived pages are
+    // listed on /archive instead (the server reports them as 'archive').
     function routeIssues() {
       const listed = new Set()
       for (const key of ['sections', 'pages', 'experiments']) {
         for (const e of state[key] || []) listed.add(e.path)
       }
+      for (const r of routes) if ((r.listedIn || []).includes('archive')) listed.add(r.path)
       return routes
         .map((r) => ({ ...r, unlisted: !listed.has(r.path), noSeo: !r.hasSeo }))
         .filter((r) => r.unlisted || r.noSeo)
