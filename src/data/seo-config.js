@@ -159,6 +159,12 @@ export const staticRoutes = {
     ogTitle: 'Last Light web deck — page preview',
     ogDescription: 'The Last Light pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
   },
+  '/last-light-slides': {
+    title: 'Last Light slide viewer | Kato.8 Sandbox',
+    description: 'Demo of the investor slide viewer: the Last Light deck as slides with arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+    ogTitle: 'Last Light slide viewer — page preview',
+    ogDescription: 'Demo of the investor slide viewer: the Last Light deck as slides with arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+  },
   // ADMIN:SEO-ROUTES — pages created from the dev admin panel insert their
   // entry above this line. Keep it as the last line of staticRoutes.
 }

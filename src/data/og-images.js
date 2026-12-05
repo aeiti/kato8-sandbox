@@ -40,6 +40,7 @@ export const ogImages = {
   "/kickstarter-button-v2": "/assets/og/kickstarter-button-v2.jpg",
   "/kickstarter-buttons": "/assets/og/kickstarter-buttons.jpg",
   "/last-light-deck": "/assets/og/last-light-deck.jpg",
+  "/last-light-slides": "/assets/og/last-light-slides.jpg",
   "/newsletter-on-about": "/assets/og/newsletter-on-about.jpg",
   "/our-story-timeline": "/assets/og/our-story-timeline.jpg",
   "/studio-bios": "/assets/og/studio-bios.jpg",
