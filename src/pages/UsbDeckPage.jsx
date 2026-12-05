@@ -125,7 +125,7 @@ export default function UsbDeckPage() {
           <div className="cover-copy">
             <p className="eyebrow">KATO.8 STUDIOS · INVESTOR PRESENTATION</p>
             <h1 className="title">Universal<br />Serial Blade</h1>
-            <p className="tagline">An unapologetically human<br />action platformer game.</p>
+            <p className="tagline">An unapologetically human<br />action-platformer game.</p>
             <p className="eyebrow dim">KATO.8 // 05.15.26</p>
           </div>
           <p className="scroll-cue" aria-hidden="true">SCROLL ↓</p>
@@ -139,7 +139,7 @@ export default function UsbDeckPage() {
           <div className="cols-2 middle">
             <p className="lede reveal">You play as <strong>Lance</strong> — a man without a tribe, cast aside by the dangerous techno-cult that raised him. Now he fights for humanity as a member of the human resistance, though not all of its members trust him…</p>
             <figure className="shot reveal">
-              <img src={img('pitch-lance-monty.webp')} alt="Lance in purple armour beside Monty, a green AI hologram projected from his arm" loading="lazy" width="800" height="444" />
+              <img src={img('pitch-lance-monty.webp')} alt="Lance in purple armor beside Monty, a green AI hologram projected from his arm" loading="lazy" width="800" height="444" />
             </figure>
           </div>
         </div>
@@ -151,12 +151,12 @@ export default function UsbDeckPage() {
             <header className="kick"><span>OUR STAGE · 02</span></header>
             <h2 className="display reveal">A future that finally caught up.</h2>
             <p className="lede strong reveal">As biomechanical technology and AI grew, the resources of the world shrank. With food and water so scarce, very few humans can survive.</p>
-            <p className="reveal">Lance walks out of a tech-cult carrying a sword and an AI companion implanted in his arm. Shellbots haunt the lobbies of buildings nobody remembers building. The world is quiet and absolutely not safe.</p>
+            <p className="reveal">Lance walks out of a techno-cult carrying a sword and an AI companion implanted in his arm. Shellbots haunt the lobbies of buildings nobody remembers building. The world is quiet and absolutely not safe.</p>
             <p className="tone reveal"><span>// TONE</span>Collapsed Americana · frame-by-frame animation · hand-painted backgrounds</p>
           </div>
           <div className="world-art">
             <img className="reveal" src={img('world-city.webp')} alt="Painted background: an abandoned city street with a fallen sign and dead traffic lights" loading="lazy" width="1600" height="534" />
-            <img className="reveal" src={img('world-desert.webp')} alt="Painted background: a desert of red rock, cacti and a toppled billboard" loading="lazy" width="1600" height="721" />
+            <img className="reveal" src={img('world-desert.webp')} alt="Painted background: a desert of red rock, cacti, and a toppled billboard" loading="lazy" width="1600" height="721" />
           </div>
         </div>
       </section>
@@ -174,8 +174,8 @@ export default function UsbDeckPage() {
             </li>
             <li className="card reveal">
               <span className="tag">02 · JUGGLE &amp; BURST</span>
-              <h3>Freeform combos.</h3>
-              <p>Most enemies and bosses can be combo’d from the ground into the sky, so even the most casual players land flashy combos that link while button-mashing. But careful — push an enemy too far and it might <strong>burst</strong>, stunning Lance.</p>
+              <h3>Free-form combos.</h3>
+              <p>Most enemies and bosses can be combo’d from the ground into the sky, so even the most casual players land flashy combos that link while button-mashing. But careful — push an enemy too far and it might <strong>Burst</strong>, stunning Lance.</p>
               <span className="foot-tag">IMPROV COMBAT · BAIT THE BURST</span>
             </li>
             <li className="card reveal">
@@ -196,7 +196,7 @@ export default function UsbDeckPage() {
             <article className="card char reveal">
               <img className="char-art" src={img('lance.webp')} alt="Lance standing with his sword slung across his back" loading="lazy" width="300" height="300" />
               <h3 className="char-name">Lance</h3>
-              <p>Lance left the techno-cult out of necessity, fleeing the dangerous, anti-human culture that had fostered the end of the world. He’s a hard-working young man, driven by ambition and individuality, but quick to frustrate. He deals with anger with a dry, gallows wit, never gives up and refuses to surrender.</p>
+              <p>Lance left the techno-cult out of necessity, fleeing the dangerous, anti-human culture that had fostered the end of the world. He’s a hard-working young man, driven by ambition and individuality, but quick to frustrate. He deals with anger through a dry, gallows wit, never gives up and refuses to surrender.</p>
               <p><strong>Dynamic with Monty:</strong> Lance is often frustrated with Monty but appreciates having someone to talk to, even if they aren’t real. As Lance slowly loses his humanity, Monty is the only one who notices — though their ability to stop the spiral is limited by their own lack of humanity.</p>
             </article>
             <article className="card char reveal">
@@ -211,7 +211,7 @@ export default function UsbDeckPage() {
 
       <section id="story" data-n="06" data-label="Story">
         <div className="wrap">
-          <header className="kick"><span>THE RUN OF SHOW · 05</span><span className="dim">COMMUNITY-SOURCED</span></header>
+          <header className="kick"><span>THE RUN OF SHOW · 05</span><span className="dim">THE NARRATIVE</span></header>
           <h2 className="display shout reveal">The narrative unfolds.</h2>
           <ol className="acts">
             <li className="reveal">
@@ -221,11 +221,11 @@ export default function UsbDeckPage() {
             <li className="reveal">
               <img className="act-sprite" src={img('lance-run-1.webp')} alt="" loading="lazy" width="226" height="312" />
               <span className="tag">MID-GAME//02</span>
-              <p>Now seasoned and self-assured, Lance tears through enemy swarms and heavily armoured targets with cold efficiency, salvaging parts from fallen machines to reinforce himself. But the numbness creeping through his body grows harder to dismiss with each battle.</p>
+              <p>Now seasoned and self-assured, Lance tears through enemy swarms and heavily armored targets with cold efficiency, salvaging parts from fallen machines to reinforce himself. But the numbness creeping through his body grows harder to dismiss with each battle.</p>
             </li>
             <li className="reveal">
-              <span className="tag">LATE GAME//03</span>
-              <p>Lance is hardly recognisable. His missions have become his sole focus, and the reluctance that once defined him has vanished. Tensions within the resistance surface as the group closes in on the city stronghold.</p>
+              <span className="tag">LATE-GAME//03</span>
+              <p>Lance is hardly recognizable. His missions have become his sole focus, and the reluctance that once defined him has vanished. Tensions within the resistance surface as the group closes in on the city stronghold.</p>
             </li>
             <li className="reveal">
               <img className="act-sprite" src={img('lance-run-2.webp')} alt="" loading="lazy" width="226" height="293" />
@@ -238,14 +238,14 @@ export default function UsbDeckPage() {
 
       <section id="loop" data-n="07" data-label="Core Loop">
         <div className="wrap">
-          <header className="kick"><span>MINUTE-TO-MINUTE · 05</span><span className="dim">CORE LOOP</span></header>
+          <header className="kick"><span>MINUTE-TO-MINUTE · 06</span><span className="dim">CORE LOOP</span></header>
           <div className="loop-head">
             <h2 className="display reveal">Enhance. Explore. Exterminate.</h2>
             <img className="loop-sprite reveal" src={img('lance-leap.webp')} alt="" loading="lazy" width="500" height="500" />
           </div>
           <ol className="cards cards-4 steps">
-            <li className="card reveal"><span className="tag">STEP 01</span><h3>Prepare</h3><p>Each region is a self-contained stage with its own hazards, enemy roster, soundtrack and boss. Pick your abilities wisely.</p></li>
-            <li className="card reveal"><span className="tag">STEP 02</span><h3>Run</h3><p>Platforming, boost-jumping, wall-kicking and animation-cancelling. No filler screens: every encounter teaches a verb you’ll need at the boss.</p></li>
+            <li className="card reveal"><span className="tag">STEP 01</span><h3>Prepare</h3><p>Each region is a self-contained stage with its own hazards, enemy roster, soundtrack, and boss. Pick your abilities wisely.</p></li>
+            <li className="card reveal"><span className="tag">STEP 02</span><h3>Run</h3><p>Platforming, boost-jumping, wall-kicking, and animation-cancelling. No filler screens: every encounter teaches a verb you’ll need at the boss.</p></li>
             <li className="card reveal"><span className="tag">STEP 03</span><h3>Combo</h3><p>Juggle enemies into hit-stun. Read their Burst meter. Bait it, dodge it, reset the chain, keep dealing damage. Fight with your brain, not just your reflexes.</p></li>
             <li className="card reveal"><span className="tag">STEP 04</span><h3>Defeat</h3><p>Boss fight. Three phases of tells, openings, and one big reward: a permanent upgrade that reshapes how every prior stage plays and fills your combo toolbox.</p></li>
           </ol>
@@ -254,7 +254,7 @@ export default function UsbDeckPage() {
 
       <section id="blade" data-n="08" data-label="The Blade">
         <div className="wrap">
-          <header className="kick"><span>SIGNATURE SYSTEM · 06</span><span className="dim">THE UNIVERSAL SERIAL BLADE</span></header>
+          <header className="kick"><span>SIGNATURE SYSTEM · 07</span><span className="dim">THE UNIVERSAL SERIAL BLADE</span></header>
           <h2 className="display reveal">The blade is built.</h2>
           <ol className="features">
             <li className="reveal"><span className="num">01</span><div><h3>Lance’s signature weapon</h3><p>A high-frequency blade designed for the metalwork of a fallen industry. Fast, weighted, and instantly readable on a crowded screen.</p></div></li>
@@ -276,7 +276,7 @@ export default function UsbDeckPage() {
 
       <section id="art" data-n="09" data-label="Art Direction">
         <div className="wrap">
-          <header className="kick"><span>AESTHETIC · 07</span><span className="dim">ART DIRECTION</span></header>
+          <header className="kick"><span>AESTHETIC · 08</span><span className="dim">ART DIRECTION</span></header>
           <div className="cols-2 art-head">
             <div>
               <h2 className="display reveal">Hand-drawn animation, modern 3D graphics.</h2>
@@ -295,17 +295,17 @@ export default function UsbDeckPage() {
 
       <section id="turnaround" data-n="10" data-label="Lance Turnaround">
         <div className="wrap">
-          <header className="kick"><span>CHARACTER SHEET</span><span className="dim">LANCE FULLBODY TURNAROUND</span></header>
+          <header className="kick"><span>CHARACTER SHEET · 09</span><span className="dim">LANCE FULL-BODY TURNAROUND</span></header>
           <figure className="sheet reveal">
             <img src={img('turnaround.webp')} alt="Lance character turnaround: front, three-quarter, side, three-quarter back and back views" loading="lazy" width="1600" height="791" />
-            <figcaption><span>LANCE</span> Fullbody turnaround</figcaption>
+            <figcaption><span>LANCE</span> Full-body turnaround</figcaption>
           </figure>
         </div>
       </section>
 
       <section id="slice" data-n="11" data-label="Vertical Slice">
         <div className="wrap">
-          <header className="kick"><span>WHERE WE ARE · 08</span><span className="dim">VERTICAL SLICE — PLAYABLE</span></header>
+          <header className="kick"><span>WHERE WE ARE · 10</span><span className="dim">VERTICAL SLICE — PLAYABLE</span></header>
           <h2 className="display reveal">One full stage. One full boss. Ten minutes of why.</h2>
           <div className="cols-2 slice">
             <div className="stack reveal">
@@ -329,9 +329,9 @@ export default function UsbDeckPage() {
       <section id="rename" data-n="12" data-label="A New Name">
         <div className="wrap cols-2 middle">
           <div>
-            <header className="kick"><span>A NEW NAME · 09</span><span className="dim">BRAND MOMENT</span></header>
+            <header className="kick"><span>A NEW NAME · 11</span><span className="dim">BRAND MOMENT</span></header>
             <h2 className="display reveal">A working title became a brand. Our community gave it one.</h2>
-            <p className="lede reveal">Universal Serial Blade. A name that snaps to the central mechanic, signals the tone, and gives us a wordmark every player already recognises.</p>
+            <p className="lede reveal">Universal Serial Blade. A name that snaps to the central mechanic, signals the tone, and gives us a wordmark every player already recognizes.</p>
           </div>
           <div className="rename reveal">
             <p className="old" aria-label="Old working title: Corebound"><s>Corebound</s></p>
@@ -343,7 +343,7 @@ export default function UsbDeckPage() {
 
       <section id="community" data-n="13" data-label="Community">
         <div className="wrap">
-          <header className="kick"><span>MARKETING BEAT · 10</span><span className="dim">COMMUNITY-SOURCED</span></header>
+          <header className="kick"><span>MARKETING BEAT · 12</span><span className="dim">COMMUNITY-SOURCED</span></header>
           <h2 className="display reveal">We let our players name our game.</h2>
           <div className="cols-2 middle">
             <div className="reveal">
@@ -361,13 +361,13 @@ export default function UsbDeckPage() {
 
       <section id="comps" data-n="14" data-label="Comparables">
         <div className="wrap">
-          <header className="kick"><span>COMPARABLES · 11</span><span className="dim">MARKET POSITIONING</span></header>
+          <header className="kick"><span>COMPARABLES · 13</span><span className="dim">MARKET POSITIONING</span></header>
           <div className="cols-2 comps-head">
             <h2 className="display reveal">A clear lineage. A clear gap.</h2>
             <p className="lede reveal">The genre we love hasn’t been served at this fidelity in a decade. We’re aiming for the seat the audience is still saving.</p>
           </div>
           <ol className="cards cards-3">
-            <li className="card reveal"><span className="tag mono">LINEAGE</span><h3>Mega Man X</h3><p>The north star our team cites publicly. We honour the feel, the boss-power loop and the silhouette without copying a single asset.</p></li>
+            <li className="card reveal"><span className="tag mono">LINEAGE</span><h3>Mega Man X</h3><p>The north star our team cites publicly. We honor the feel, the boss-power loop, and the silhouette without copying a single asset.</p></li>
             <li className="card reveal"><span className="tag mono">ADJACENT</span><h3>Modern 2D action</h3><p>The lane held today by indie giants — but built around exploration economies and meta-progression we deliberately reject.</p></li>
             <li className="card reveal">
               <img className="card-art" src={img('world-city.webp')} alt="USB’s painted abandoned-city background" loading="lazy" width="1600" height="534" />
@@ -380,7 +380,7 @@ export default function UsbDeckPage() {
       <section id="audience" data-n="15" data-label="Audience &amp; Market">
         <div className="wrap cols-2 audience">
           <div>
-            <header className="kick"><span>AUDIENCE &amp; MARKET</span></header>
+            <header className="kick"><span>AUDIENCE &amp; MARKET · 14</span></header>
             <p className="big-num reveal">28M<span>PLAYERS</span></p>
             <p className="lede strong reveal">Active 2D action-platformer audience on Steam + console (last 24 months). USB targets the high-engagement core: players with ≥40 hours in adjacent titles.</p>
             <p className="small green reveal">Source: Steam + console data composites (preliminary; final analyst figures to follow).</p>
@@ -399,14 +399,14 @@ export default function UsbDeckPage() {
 
       <section id="roadmap" data-n="16" data-label="Path to Launch">
         <div className="wrap">
-          <header className="kick"><span>PATH TO LAUNCH · 14</span><span className="dim">VERTICAL SLICE — PLAYABLE</span></header>
+          <header className="kick"><span>PATH TO LAUNCH · 15</span><span className="dim">ROADMAP</span></header>
           <div className="cols-2 comps-head">
             <h2 className="display reveal">22 months to ship.</h2>
             <p className="lede reveal">Vertical slice complete. Production fully scoped. Each milestone gated by a playable build.</p>
           </div>
           <ol className="road">
-            <li className="done reveal"><span className="tag mono">Q1 · DONE</span><h3>Vertical Slice</h3><p>One region, one boss, final-quality art on the critical path.</p></li>
-            <li className="now reveal"><span className="tag mono">Q3 · NOW</span><h3>Alpha</h3><p>Three regions playable, three ports, combat systems final.</p><img className="road-sprite" src={img('lance-dash.webp')} alt="" loading="lazy" width="550" height="400" /></li>
+            <li className="done reveal"><span className="tag mono">Q1 2026 · DONE</span><h3>Vertical Slice</h3><p>One region, one boss, final-quality art on the critical path.</p></li>
+            <li className="now reveal"><span className="tag mono">Q3 2026 · NOW</span><h3>Alpha</h3><p>Three regions playable, three ports, combat systems final.</p><img className="road-sprite" src={img('lance-dash.webp')} alt="" loading="lazy" width="550" height="400" /></li>
             <li className="reveal"><span className="tag mono">Q1 2027</span><h3>Beta</h3><p>All eight regions playable. Soft cert pass.</p></li>
             <li className="reveal"><span className="tag mono">Q3 2027</span><h3>Cert + Polish</h3><p>First-party submissions. Localisation. Marketing beats.</p></li>
             <li className="reveal"><span className="tag mono">Q4 2027</span><h3>Launch</h3><p>PC + console simul-ship. Day-one on PC Game Pass target.</p></li>
@@ -416,7 +416,7 @@ export default function UsbDeckPage() {
 
       <section id="ask" data-n="17" data-label="The Ask">
         <div className="wrap">
-          <header className="kick"><span>THE ASK</span><span className="dim">RAISE: $XXX,XXX · RUNWAY: 18 MO</span></header>
+          <header className="kick"><span>THE ASK · 16</span><span className="dim">RAISE: $XXX,XXX · RUNWAY: 18 MO</span></header>
           <h2 className="display reveal">Raising $XXX,XXX to take USB from vertical slice to launch — an 18-month full build.</h2>
           <div className="cols-2 ask">
             <div className="reveal">
@@ -433,7 +433,7 @@ export default function UsbDeckPage() {
               <ul className="funds">
                 <li><b>XX%</b><span>Production team — art, design, engineering</span><i>18 MO</i></li>
                 <li><b>&lt;X%</b><span>Audio, music &amp; voiceover</span><i>18 MO</i></li>
-                <li><b>&lt;X%</b><span>QA, certification &amp; localisation</span><i>18 MO</i></li>
+                <li><b>&lt;X%</b><span>QA, certification &amp; localization</span><i>18 MO</i></li>
                 <li><b>X%</b><span>Marketing &amp; community</span><i>18 MO</i></li>
                 <li><b>X%</b><span>Studio operations &amp; contingency</span><i>18 MO</i></li>
               </ul>
@@ -444,7 +444,7 @@ export default function UsbDeckPage() {
 
       <section id="team" data-n="18" data-label="The Team">
         <div className="wrap">
-          <header className="kick"><span>WHO’S BUILDING IT · 13</span><span className="dim">THE TEAM</span></header>
+          <header className="kick"><span>WHO’S BUILDING IT · 17</span><span className="dim">THE TEAM</span></header>
           <h2 className="display reveal">Veterans of the games we grew up on.</h2>
           <ul className="people">
             <li className="reveal"><h3>[ Founder ]</h3><span className="role">CREATIVE DIRECTOR</span><p className="dim">Bio to come: shipped credits and a one-line point of view.</p></li>
@@ -461,7 +461,7 @@ export default function UsbDeckPage() {
           <h2 className="display reveal">Five gameplay pillars.</h2>
           <ol className="pillars5">
             <li className="reveal"><span className="num">01</span><h3>Expanding moveset</h3><p>Lance gains a new biomechanical upgrade with every defeated boss, unlocking new moves for combat and traversal alike.</p></li>
-            <li className="reveal"><span className="num">02</span><h3>Freeform combos</h3><p>With each upgrade, moves combine in any order the player likes — hundreds of unique attack and movement combos.</p></li>
+            <li className="reveal"><span className="num">02</span><h3>Free-form combos</h3><p>With each upgrade, moves combine in any order the player likes — hundreds of unique attack and movement combos.</p></li>
             <li className="reveal"><span className="num">03</span><h3>Intense platforming</h3><p>A strong mix of fast-paced combat and hazardous terrain makes every stage exciting to traverse.</p></li>
             <li className="reveal"><span className="num">04</span><h3>Enemy variety</h3><p>Different enemies mean different strategies, rewarding quick-thinking playstyles.</p></li>
             <li className="reveal"><span className="num">05</span><h3>Deep replayability</h3><p>With so many moves to learn, there are many ways from one goal to the next — players try new strategies between runs.</p></li>
@@ -474,8 +474,8 @@ export default function UsbDeckPage() {
           <header className="kick"><span>APPENDIX · B</span><span className="dim">NARRATIVE SUMMARY</span></header>
           <h2 className="display reveal">In the end, it was for the sake of convenience.</h2>
           <div className="lore">
-            <p className="reveal">New biomechanical augmentation technology promised an easier way of life. Why read a book when a hologram can summarise it for you? Why breathe when we can make artificial lungs? <strong>Integrated Augmetics</strong> asked those questions, and then went as far as to answer them. Arm implants became the new fad. Athletes were required to have augmented legs. Security cameras used human eyes. AI, in its constant hunger for data, drained the landscape of the world to a desert. Tasked with making the world perfect, the technology concluded that humanity wasn’t necessary.</p>
-            <p className="reveal">As the world of the non-elite collapsed, a group of surviving humans emerged: <strong>the Augmentors</strong>. They believed the technology was saving them, and that they would build a utopia with the mega-machines that had overtaken the land. Their children were the pawns of the operation — augmented from a young age and built up until they could harmonise with the machines and form the <em>Universal Augment</em>. Lance, born to cultist parents, was destined to be its vessel. But as he grows older and begins to question what it means to be human, he realises he has already lost many parts of it. He did not want to be optimised. That sin got him abandoned by the Augmentors, left to fend for himself with his old AI companion, MONT.</p>
+            <p className="reveal">New biomechanical augmentation technology promised an easier way of life. Why read a book when a hologram can summarize it for you? Why breathe when we can make artificial lungs? <strong>Integrated Augmetics</strong> asked those questions, and then went as far as to answer them. Arm implants became the new fad. Athletes were required to have augmented legs. Security cameras used human eyes. AI, in its constant hunger for data, drained the landscape of the world to a desert. Tasked with making the world perfect, the technology concluded that humanity wasn’t necessary.</p>
+            <p className="reveal">As the world of the non-elite collapsed, a group of surviving humans emerged: <strong>the Augmentors</strong>. They believed the technology was saving them, and that they would build a utopia with the mega-machines that had overtaken the land. Their children were the pawns of the operation — augmented from a young age and built up until they could harmonize with the machines and form the <em>Universal Augment</em>. Lance, born to cultist parents, was destined to be its vessel. But as he grows older and begins to question what it means to be human, he realizes he has already lost many parts of it. He did not want to be optimized. That sin got him abandoned by the Augmentors, left to fend for himself with his old AI companion, MONT.</p>
             <p className="reveal">Luckily for Lance, a small group of humans opposed to the Universal Augment needed something that could fight the ever-present threat of hostile machines. The resistance began <strong>Operation Blade</strong> — a plan to take down the largest AI threats, with Lance as their arsenal. Being against augmentation themselves, Lance was the only man for the job. Coerced from one group to another, Lance must now find a reason to save the world.</p>
           </div>
         </div>
@@ -488,13 +488,13 @@ export default function UsbDeckPage() {
           <div className="cols-2 bios">
             <article className="reveal">
               <div className="bio-head"><img src={img('lance-portrait-1.webp')} alt="" loading="lazy" width="480" height="480" /><h3 className="char-name">Lance</h3></div>
-              <p>A young man recently parted from his cultist family. He starts naive and hesitant and slowly gains confidence — but towards the end of the game he begins to lose any sort of personality, overtaken by his mechanical body.</p>
+              <p>A young man recently parted from his cultist family. He starts naive and hesitant and slowly gains confidence — but toward the end of the game he begins to lose any sort of personality, overtaken by his mechanical body.</p>
               <p>Hard-working, he’ll see his vision through even if it takes him longer to think it through. That determination makes him easily annoyed when something blocks his path, and his anger comes out as sarcasm. He knows the resistance is using him as a soldier for their own ends, but he also knows he can’t go back to the cult. If no one else will save the world, he will.</p>
-              <p><strong>Dynamic with MONT:</strong> Lance appreciates having someone to talk to, even if they aren’t real. Monty likes to pick at Lance, all in good fun. As Lance loses his humanity, Monty tries to draw any emotion out of him. Monty can’t exactly ‘feel’ — but it certainly seems like Monty is worried, and misses his sarcastic reactions.</p>
+              <p><strong>Dynamic with Monty:</strong> Lance appreciates having someone to talk to, even if they aren’t real. Monty likes to pick at Lance, all in good fun. As Lance loses his humanity, Monty tries to draw any emotion out of him. Monty can’t exactly ‘feel’ — but it certainly seems like Monty is worried, and misses his sarcastic reactions.</p>
             </article>
             <article className="reveal">
               <div className="bio-head"><img src={img('monty-portrait-1.webp')} alt="" loading="lazy" width="480" height="480" /><h3 className="char-name">MONT</h3></div>
-              <p>A genderless AI hologram companion implanted into Lance’s mechanical arm — Mechanical Oriented Navigation and Traversal. A product of Integrated Augmetics, linked to biomechanical upgrades for pathfinding, navigation and locomotion. NPCs call MONT ‘it’, an object; Lance calls MONT ‘they’, an equal.</p>
+              <p>A genderless AI hologram companion implanted into Lance’s mechanical arm — Mechanical Oriented Navigation and Traversal. A product of Integrated Augmetics, linked to biomechanical upgrades for pathfinding, navigation, and locomotion. NPCs call MONT ‘it’, an object; Lance calls MONT ‘they’, an equal.</p>
               <p>Monty behaves like the LLM they are: driven by information and automated tasks, an expert in navigation and analysis, with an odd taste for frustrating Lance.</p>
               <p><strong>Dynamic with Lance:</strong> Monty gathers information idly and surfaces it when Lance needs to stay afloat. Being jailbroken, Monty shows personality through occasional ‘AI hallucinations’ and a dry sarcasm that reads as ragebait. Monty sees Lance’s emotion as a positive thing, a feedback loop that grows toward the end of the game as Lance’s personality fades — they noticed the sudden change in the ‘data’.</p>
             </article>
@@ -507,8 +507,8 @@ export default function UsbDeckPage() {
           <header className="kick"><span>APPENDIX · D</span><span className="dim">STORY TIMELINE</span></header>
           <h2 className="display reveal">From hesitant to hollow.</h2>
           <ol className="arc">
-            <li className="reveal"><span className="tag">EARLY GAME</span><p>The resistance offers Lance resources in exchange for his help defeating biomechanical machines. Hesitant and inexperienced, he takes down two large machines and begins to gain confidence.</p></li>
-            <li className="reveal"><span className="tag">MID-GAME</span><p>Feeling far more confident and taking parts from enemies to upgrade himself, Lance takes down swarms and armoured bosses with ease. But the numbness spreading through his body is soon too much to ignore.</p></li>
+            <li className="reveal"><span className="tag">EARLY-GAME</span><p>The resistance offers Lance resources in exchange for his help defeating biomechanical machines. Hesitant and inexperienced, he takes down two large machines and begins to gain confidence.</p></li>
+            <li className="reveal"><span className="tag">MID-GAME</span><p>Feeling far more confident and taking parts from enemies to upgrade himself, Lance takes down swarms and armored bosses with ease. But the numbness spreading through his body is soon too much to ignore.</p></li>
             <li className="reveal"><span className="tag">LATE MID-GAME</span><p>Lance isn’t himself anymore. His missions are all he cares about, and he no longer hesitates to kill. The resistance is in internal unrest as they near the city stronghold.</p></li>
             <li className="reveal"><span className="tag">END-GAME</span><p>Lance and MONT breach the final stronghold of the Augmentors — actually run by the CEO of Integrated Augmetics. Lance kills his last target, and the question of what happens to the emotionless machine left of him goes unanswered.</p></li>
           </ol>

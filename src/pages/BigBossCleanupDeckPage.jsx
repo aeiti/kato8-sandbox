@@ -96,7 +96,7 @@ export default function BigBossCleanupDeckPage() {
             <li><a href="#innovation">Innovation</a></li>
             <li><a href="#payoff">The Payoff</a></li>
             <li><a href="#market">Market</a></li>
-            <li><a href="#model">Business</a></li>
+            <li><a href="#model">Business Model</a></li>
             <li><a href="#roster">Team</a></li>
             <li><a href="#bracket">Roadmap</a></li>
             <li><a href="#ask">The Ask</a></li>
@@ -184,7 +184,7 @@ export default function BigBossCleanupDeckPage() {
           <div className="cols-2 game">
             <div>
               <p className="headline reveal">A first-person <span className="gold">restoration sim with fight-night damage.</span></p>
-              <p className="lede reveal">Each arena is a single-session, 20–30 minute restoration of a famous combat stage. The vertical slice opens at <strong className="gold">The Japanese Bathhouse</strong> — a sumo bathhouse the day after the title belt was decided.</p>
+              <p className="lede reveal">Each arena is a single-session, 20–30-minute restoration of a famous combat stage. The vertical slice opens at <strong className="gold">The Japanese Bathhouse</strong> — a sumo bathhouse the day after the title belt was decided.</p>
               <dl className="specs reveal">
                 <div><dt className="label">ENGINE</dt><dd>UNREAL 5</dd></div>
                 <div><dt className="label">PLATFORM</dt><dd>PC · STEAM</dd></div>
@@ -320,7 +320,7 @@ export default function BigBossCleanupDeckPage() {
           </div>
           <div className="cols-3 stats">
             <div className="stat reveal"><span className="label cyan">CLEANING SIMS — STEAM TAG</span><strong>700+</strong><p>titles. Habitual category, low-friction onboarding.</p></div>
-            <div className="stat reveal"><span className="label cyan">COZY GAMES — STEAM TAG</span><strong>8K+</strong><p>titles. Largest growing audience in PC gaming.</p></div>
+            <div className="stat reveal"><span className="label cyan">COZY GAMES — STEAM TAG</span><strong>8K+</strong><p>titles. Fastest-growing audience in PC gaming.</p></div>
             <div className="stat stat-hot reveal"><span className="label red">OUR LANE · UNCONTESTED</span><strong>1</strong><p>The only restoration sim built around iconic combat arenas.</p></div>
           </div>
           <p className="tag mono">POSITIONING · POWERWASH × STAGE SELECT</p>
@@ -439,7 +439,7 @@ export default function BigBossCleanupDeckPage() {
                   <tr><td>Production</td><td className="notes" colSpan="2">QA, freelance, VO, Steam platform fee</td><td className="num">$X,XXX</td></tr>
                   <tr><td>Legal / admin</td><td className="notes" colSpan="2">CA LLC filing, CPA, rev-share contracts</td><td className="num">$X,XXX</td></tr>
                   <tr><td>Marketing</td><td className="notes" colSpan="2">Trailer, capsule art, social — XX% of team cost</td><td className="num">$XX,XXX</td></tr>
-                  <tr className="hot"><td>Overhead subtotal</td><td className="notes" colSpan="2">Studio ops + production, 18mo</td><td className="num">$XXX,XXX</td></tr>
+                  <tr className="hot"><td>Overhead subtotal</td><td className="notes" colSpan="2">Studio ops + production, 18 months</td><td className="num">$XXX,XXX</td></tr>
                 </tbody>
                 <tfoot><tr><td colSpan="3">TOTAL ASK</td><td className="num">$XXX,XXX</td></tr></tfoot>
               </table>
@@ -472,7 +472,7 @@ export default function BigBossCleanupDeckPage() {
           <h2 className="kicker"><i className="play" aria-hidden="true"></i>WHY NOW</h2>
           <p className="headline big reveal">The cleaning sim has proven its audience.<br /><span className="gold">Now we give it a stage worth fighting for.</span></p>
           <div className="cols-3 closers">
-            <div className="panel tabbed panel-red reveal"><span className="tab tab-red mono">01</span><h3 className="label red">CLEAR DESIGN</h3><p>A v3.1 vertical-slice spec. Six objectives, 20–30 minute session, 10–12 stages at launch.</p></div>
+            <div className="panel tabbed panel-red reveal"><span className="tab tab-red mono">01</span><h3 className="label red">CLEAR DESIGN</h3><p>A v3.1 vertical-slice spec. 6 objectives, 20–30-minute session, 10–12 stages at launch.</p></div>
             <div className="panel tabbed panel-gold reveal"><span className="tab tab-gold mono">02</span><h3 className="label gold">CLEAR ROSTER</h3><p>8-person rev-share studio. CA LLC. Aligned incentives. Shipping experience.</p></div>
             <div className="panel tabbed panel-cyan reveal"><span className="tab tab-cyan mono">03</span><h3 className="label cyan">CLEAR ASK</h3><p>$XXX,XXX over 18 months at XX% rev-share. Full roster shipped, DLC on the roadmap.</p></div>
           </div>

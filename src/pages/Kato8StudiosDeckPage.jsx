@@ -22,7 +22,7 @@ import '../styles/kato8-studios-deck.css'
 const DIR = '/assets/sandbox/kato8-studios/deck'
 
 const TITLES = [
-  { id: 'usb', kind: 'ACTION PLATFORMER', name: 'Universal Serial Blade', genre: '2D action platformer', engine: 'Unity 2D', team: '16 roles' },
+  { id: 'usb', kind: 'ACTION PLATFORMER', name: 'Universal Serial Blade', genre: '2D action-platformer', engine: 'Unity 2D', team: '16 roles' },
   { id: 'll', kind: 'TOP-DOWN SURVIVAL', name: 'Last Light', genre: 'Endless top-down survival', engine: 'Unity', team: '7 roles' },
   { id: 'bbcu', kind: 'FIRST-PERSON RESTORATION', name: 'Big Boss Cleanup', genre: '3D restoration sim', engine: 'Unreal 5', team: '8 roles' },
 ]
@@ -240,7 +240,7 @@ export default function Kato8StudiosDeckPage() {
               </a>
             ))}
           </div>
-          <p className="callout reveal"><strong>What they share:</strong> retro-inspired craft, premium one-time pricing, no live service, no lootboxes, and a playable demo already built.</p>
+          <p className="callout reveal"><strong>What they share:</strong> retro-inspired craft, premium one-time pricing, no live service, no loot boxes, and a playable demo already built.</p>
           <p className="foot-line mono">PORTFOLIO · PC / STEAM · PREMIUM ONE-TIME PURCHASE</p>
         </div>
       </section>
@@ -292,7 +292,6 @@ export default function Kato8StudiosDeckPage() {
             <li className="reveal"><span className="label accent">ENDLESS BY DESIGN</span><p>No final cycle. Replay is the product — legible enough to stream, tunable without new content.</p></li>
           </ol>
           <Specs title={TITLES[1]} />
-          <p className="foot-line mono">KATO.8 // TITLE ONE</p>
         </div>
       </section>
 
@@ -337,7 +336,7 @@ export default function Kato8StudiosDeckPage() {
               <li>No live service or battle passes</li>
               <li>No microtransactions on gameplay</li>
               <li>No NFTs, blockchain, or crypto</li>
-              <li>No lootboxes or pay-to-progress</li>
+              <li>No loot boxes or pay-to-progress</li>
             </ul>
           </div>
           <p className="foot-line mono">PREMIUM ONE-TIME PURCHASE · PLAYER-FIRST</p>
@@ -360,7 +359,7 @@ export default function Kato8StudiosDeckPage() {
 
       <section id="costs" data-n="10" data-label="Studio Costs">
         <div className="wrap">
-          <Head kicker="RUNNING THE STUDIO FOR 18 MONTHS" aside="STUDIO COSTS · FULL 18-MONTH BUILD">Nearly nine in ten dollars <em>goes to the people making the games.</em></Head>
+          <Head kicker="RUNNING THE STUDIO FOR 18 MONTHS" aside="STUDIO COSTS · FULL 18-MONTH BUILD">Nearly nine in ten dollars <em>go to the people making the games.</em></Head>
           <div className="split">
             <div className="table-wrap reveal">
               <h3 className="label">18-MONTH OPERATING COST BY CATEGORY — ALL THREE TITLES</h3>
@@ -373,7 +372,7 @@ export default function Kato8StudiosDeckPage() {
                   <tr><td>Production — QA, freelance</td><td className="num">$XX,XXX</td><td className="num">X.X%</td></tr>
                   <tr><td>Legal &amp; admin — CPA, LLC</td><td className="num">$X,XXX</td><td className="num">X.X%</td></tr>
                 </tbody>
-                <tfoot><tr><td>Total — 18 months</td><td className="num">$X,XXX,XXX</td><td className="num">XXX%</td></tr></tfoot>
+                <tfoot><tr><td>Total — 18 months</td><td className="num">$X,XXX,XXX</td><td className="num">100%</td></tr></tfoot>
               </table>
               <p className="small muted">All three titles complete in 18 months of simultaneous development. Non-personnel overhead is $XXX,XXX — XX.X% of the total.</p>
             </div>
@@ -396,13 +395,13 @@ export default function Kato8StudiosDeckPage() {
                 <thead><tr><th>Category</th><th className="num">12 <span className="long">months</span><span className="short">mo</span></th><th className="num">15 <span className="long">months</span><span className="short">mo</span></th><th className="num">18 <span className="long">months</span><span className="short">mo</span></th></tr></thead>
                 <tbody>
                   <tr className="group"><td colSpan="4">Personnel</td></tr>
+                  <tr><td>Universal Serial Blade — team</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td></tr>
                   <tr><td>Last Light — team</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td></tr>
                   <tr><td>Big Boss Cleanup — team</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td></tr>
-                  <tr><td>Universal Serial Blade — team</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td></tr>
                   <tr><td>Studio-wide roles</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td></tr>
                   <tr className="sub"><td>Personnel subtotal</td><td className="num">$X,XXX,XXX</td><td className="num">$X,XXX,XXX</td><td className="num">$X,XXX,XXX</td></tr>
                   <tr className="group"><td colSpan="4">Overhead</td></tr>
-                  <tr><td>Marketing — XX% of team cost</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td></tr>
+                  <tr><td>Marketing (XX% of team cost)</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td><td className="num">$XXX,XXX</td></tr>
                   <tr><td>Software &amp; tools</td><td className="num">$XX,XXX</td><td className="num">$XX,XXX</td><td className="num">$XX,XXX</td></tr>
                   <tr><td>Production — QA, freelance</td><td className="num">$XX,XXX</td><td className="num">$XX,XXX</td><td className="num">$XX,XXX</td></tr>
                   <tr><td>Legal &amp; admin — CPA, LLC</td><td className="num">$X,XXX</td><td className="num">$X,XXX</td><td className="num">$X,XXX</td></tr>
@@ -430,9 +429,9 @@ export default function Kato8StudiosDeckPage() {
               <table className="data money be">
                 <thead><tr><th>Title</th><th className="num">Price</th><th className="num">Net / unit</th><th className="num">B/E <span className="long">— title only</span><span className="short">title</span></th><th className="num">B/E <span className="long">— fully loaded</span><span className="short">loaded</span></th></tr></thead>
                 <tbody>
+                  <tr><td>Universal Serial Blade</td><td className="num">$XX.XX</td><td className="num">$XX.XX</td><td className="num">XX,XXX</td><td className="num">XX,XXX</td></tr>
                   <tr><td>Last Light</td><td className="num">$XX.XX</td><td className="num">$XX.XX</td><td className="num">XX,XXX</td><td className="num">XX,XXX</td></tr>
                   <tr><td>Big Boss Cleanup</td><td className="num">$XX.XX</td><td className="num">$XX.XX</td><td className="num">XX,XXX</td><td className="num">XX,XXX</td></tr>
-                  <tr><td>Universal Serial Blade</td><td className="num">$XX.XX</td><td className="num">$XX.XX</td><td className="num">XX,XXX</td><td className="num">XX,XXX</td></tr>
                 </tbody>
                 <tfoot><tr><td>Combined</td><td className="num">—</td><td className="num">—</td><td className="num">XXX,XXX</td><td className="num">XXX,XXX</td></tr></tfoot>
               </table>
@@ -448,7 +447,7 @@ export default function Kato8StudiosDeckPage() {
               <li><strong>230K+</strong><span>Project Zomboid</span></li>
               <li><strong>770K+</strong><span>Stardew Valley</span></li>
               <li><strong>240K+</strong><span>Don’t Starve</span></li>
-              <li><strong>100K+</strong><span>PowerWash Sim</span></li>
+              <li><strong>100K+</strong><span>PowerWash Simulator</span></li>
               <li><strong>55K+</strong><span>They Are Billions</span></li>
             </ul>
           </div>
@@ -508,7 +507,7 @@ export default function Kato8StudiosDeckPage() {
             <div className="tile reveal"><span className="label">ALREADY LAUNCHED</span><strong className="sm">LIVE &amp; READY TO PROMOTE</strong><p>Crowdfunding titles are already released and playable — each one is ready for a promotion push to grow its player base.</p></div>
             <div className="tile reveal"><span className="label">IN DEVELOPMENT</span><strong className="sm">MORE IN PRODUCTION</strong><p>Further crowdfunding titles are in active development, built by the studio-level crowdfunding team alongside the three flagship games.</p></div>
             <div className="tile reveal"><span className="label">PLAYER-BACKED</span><strong className="sm">FUNDED BY BACKERS</strong><p>Every campaign is backed directly by players, so a community is invested in each game before it ships.</p></div>
-            <div className="tile reveal"><span className="label">STUDIO FLYWHEEL</span><strong className="sm">AUDIENCE FOR THE FLAGSHIPS</strong><p>Every launch adds players, followers and press touchpoints that carry into the release of the three flagship titles.</p></div>
+            <div className="tile reveal"><span className="label">STUDIO FLYWHEEL</span><strong className="sm">AUDIENCE FOR THE FLAGSHIPS</strong><p>Every launch adds players, followers, and press touchpoints that carry into the release of the three flagship titles.</p></div>
           </div>
           <p className="callout reveal"><strong>Why it matters:</strong> a launched game needs reach, not more development. Promotion spend on these titles goes straight to growing players and revenue.</p>
           <p className="foot-line mono">REVENUE · CROWDFUNDING TITLES</p>
@@ -520,7 +519,7 @@ export default function Kato8StudiosDeckPage() {
           <Head kicker="IN-GAME ADVERTISING" aside="BLIND SIGHT · AD SPACE + PRODUCT PLACEMENT">Blind Sight is friendslop <em>built to go viral.</em></Head>
           <div className="cols-4 tiles">
             <div className="tile reveal"><span className="label">THE COMPARABLE</span><strong className="sm">MECCHA CHAMELEON</strong><p>A self-described friendslop hide-and-seek game that passed 15 million copies sold in 2026.</p></div>
-            <div className="tile tile-pink reveal"><span className="label">BLIND SIGHT</span><strong className="sm">BUILT FOR THAT MOMENT</strong><p>A friendslop multiplayer game in development, built to be played with friends, streamed and clipped.</p></div>
+            <div className="tile tile-pink reveal"><span className="label">BLIND SIGHT</span><strong className="sm">BUILT FOR THAT MOMENT</strong><p>A friendslop multiplayer game in development, built to be played with friends, streamed, and clipped.</p></div>
             <div className="tile reveal"><span className="label">AD SPACE &amp; PRODUCT PLACEMENT</span><strong className="sm">BRANDS INSIDE THE GAME</strong><p>In-game ad space and product placement are open to advertisers now. Brands sit in the game world as part of the scene.</p></div>
             <div className="tile reveal"><span className="label">ADVERTISER DASHBOARD</span><strong className="sm">DASHBOARD READY</strong><p>Placements are tracked in-game and reported through an advertiser dashboard that is already built — brands see exactly what they get.</p></div>
           </div>
