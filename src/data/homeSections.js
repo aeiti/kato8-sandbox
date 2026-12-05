@@ -70,6 +70,24 @@ export const pages = [
     source: 'src/pages/Kato8StudiosSlidesPage.jsx',
     description: 'The Kato.8 Studios investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
   },
+  {
+    path: '/usb-deck',
+    title: 'Universal Serial Blade web deck',
+    source: 'src/pages/UsbDeckPage.jsx',
+    description: 'The Universal Serial Blade pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
+  },
+  {
+    path: '/big-boss-cleanup-deck',
+    title: 'Big Boss Cleanup web deck',
+    source: 'src/pages/BigBossCleanupDeckPage.jsx',
+    description: 'The Big Boss Cleanup pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
+  },
+  {
+    path: '/kato8-studios-deck',
+    title: 'Kato.8 Studios web deck',
+    source: 'src/pages/Kato8StudiosDeckPage.jsx',
+    description: 'The Kato.8 Studios pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
+  },
 ]
 
 export const experiments = [

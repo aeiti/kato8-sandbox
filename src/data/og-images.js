@@ -6,6 +6,7 @@ export const ogImages = {
   "/archive": "/assets/og/archive.jpg",
   "/archive/home-usb-background": "/assets/og/archive--home-usb-background.jpg",
   "/archive/investors-v1": "/assets/og/archive--investors-v1.jpg",
+  "/big-boss-cleanup-deck": "/assets/og/big-boss-cleanup-deck.jpg",
   "/big-boss-cleanup-slides": "/assets/og/big-boss-cleanup-slides.jpg",
   "/components": "/assets/og/components.jpg",
   "/components/bio-cards": "/assets/og/components--bio-cards.jpg",
@@ -38,6 +39,7 @@ export const ogImages = {
   "/crowdfunding-games/hollowbrook-apothecary": "/assets/og/crowdfunding-games--hollowbrook-apothecary.jpg",
   "/crowdfunding-games/hotdog-hustler": "/assets/og/crowdfunding-games--hotdog-hustler.jpg",
   "/investors": "/assets/og/investors.jpg",
+  "/kato8-studios-deck": "/assets/og/kato8-studios-deck.jpg",
   "/kato8-studios-slides": "/assets/og/kato8-studios-slides.jpg",
   "/kickstarter-button-v2": "/assets/og/kickstarter-button-v2.jpg",
   "/kickstarter-buttons": "/assets/og/kickstarter-buttons.jpg",
@@ -47,5 +49,6 @@ export const ogImages = {
   "/our-story-timeline": "/assets/og/our-story-timeline.jpg",
   "/studio-bios": "/assets/og/studio-bios.jpg",
   "/studio-bios-frames": "/assets/og/studio-bios-frames.jpg",
+  "/usb-deck": "/assets/og/usb-deck.jpg",
   "/usb-slides": "/assets/og/usb-slides.jpg",
 }
