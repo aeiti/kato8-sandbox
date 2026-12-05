@@ -27,6 +27,11 @@
  */
 
 import { CODE_RE, SITE_ENTRY, contentType, deckKind, fileKey, imageKey, isSitePath, manifestKey } from './deck.js'
+import { MAX_BODY, allow, buildPayload, gaEnabled, parseBeacon, sendToGa } from './analytics.js'
+
+// The analytics script (public/track.js). Added to every deck page: the
+// viewer's own page, and website decks' entry HTML (injected on the way out).
+const TRACK_TAG = '<script src="/track.js" defer></script>'
 
 const BASE_HEADERS = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
@@ -42,6 +47,8 @@ const PAGE_HEADERS = {
     "default-src 'none'",
     "img-src 'self'",
     "script-src 'self'",
+    // Analytics beacons go to this Worker (POST /e/<code>), never to Google.
+    "connect-src 'self'",
     "style-src 'unsafe-inline' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',
     "frame-ancestors 'none'",
@@ -67,10 +74,12 @@ const SITE_CSP = [
 ].join('; ')
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    const { pathname, origin } = new URL(request.url)
+    const beacon = pathname.match(/^\/e\/([^/]+)$/)
+    if (beacon && request.method === 'POST') return collect(request, env, ctx, beacon[1], origin)
     if (request.method !== 'GET' && request.method !== 'HEAD') return notFound()
 
-    const { pathname } = new URL(request.url)
     // rest: undefined for /d/<code>, '' for /d/<code>/, else the path after it.
     const m = pathname.match(/^\/d\/([^/]+)(?:\/(.*))?$/)
     if (!m || !CODE_RE.test(m[1])) return notFound()
@@ -127,8 +136,9 @@ async function serveSite(env, code, { deck, link }, rest) {
 
   const type = contentType(file)
   const html = type.startsWith('text/html')
-  if (file === deck.entry) logView(code, deck, link)
-  return new Response(body, {
+  const entry = file === deck.entry
+  if (entry) logView(code, deck, link)
+  return new Response(entry ? withTracker(body) : body, {
     headers: {
       ...BASE_HEADERS,
       'Content-Type': type,
@@ -139,6 +149,43 @@ async function serveSite(env, code, { deck, link }, rest) {
       'Content-Security-Policy': SITE_CSP,
     },
   })
+}
+
+/** The site's entry page with the analytics script added before </body>. */
+export function withTracker(body) {
+  const html = new TextDecoder().decode(body)
+  const i = html.toLowerCase().lastIndexOf('</body>')
+  return i === -1 ? html + TRACK_TAG : html.slice(0, i) + TRACK_TAG + html.slice(i)
+}
+
+/**
+ * POST /e/<code>: analytics events from public/track.js (see analytics.js).
+ * Always 204, whether the events were sent, dropped or invalid, so the
+ * endpoint says nothing about which links exist.
+ */
+async function collect(request, env, ctx, code, origin) {
+  const done = () => new Response(null, { status: 204, headers: { ...BASE_HEADERS, 'Cache-Control': 'no-store' } })
+  if (!CODE_RE.test(code)) return done()
+  if (Number(request.headers.get('Content-Length') || 0) > MAX_BODY) return done()
+  // Same-origin only: the beacon comes from the deck page itself.
+  const from = request.headers.get('Origin')
+  if (from && from !== origin) return done()
+  const beacon = parseBeacon(await request.text().catch(() => ''))
+  if (!beacon) return done()
+  const found = await lookup(env, code)
+  if (!found || !allow(code)) return done()
+  if (!gaEnabled(env)) return done()
+  const payload = buildPayload(beacon, {
+    code,
+    deck: { ...found.deck, kind: deckKind(found.deck) },
+    origin,
+    cf: request.cf,
+    debug: env.GA_DEBUG === '1',
+  })
+  const sent = sendToGa(env, payload)
+  if (ctx?.waitUntil) ctx.waitUntil(sent)
+  else await sent
+  return done()
 }
 
 /**
@@ -213,6 +260,7 @@ export function renderViewer(code, deck) {
         }).join('\n        ')}
       </div>
     </main>
+    ${TRACK_TAG}
     <script src="/viewer.js" defer></script>`,
   )
 }

@@ -24,3 +24,12 @@ id = "REPLACE_WITH_SLIDES_NAMESPACE_ID"
 # View logs (deck + note) in the Cloudflare dashboard.
 [observability]
 enabled = true
+
+# Deck analytics (src/analytics.js): the GA4 property for investor decks,
+# separate from kato8studios.com's. Set the measurement id here (it isn't a
+# secret) and the stream's Measurement Protocol API secret with
+# `npx wrangler secret put GA_API_SECRET`. Until both are set, events are
+# checked and dropped. GA_DEBUG = "1" sends them to GA's DebugView.
+[vars]
+GA_MEASUREMENT_ID = ""
+GA_DEBUG = "0"

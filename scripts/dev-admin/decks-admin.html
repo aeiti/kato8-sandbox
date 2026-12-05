@@ -98,7 +98,7 @@
     .inline input[type=text] { width: auto; flex: 1; min-width: 180px; }
     .sub { padding: 10px 12px; background: #fff8fa; border-bottom: 1px solid var(--line); }
 
-    .link { display: grid; grid-template-columns: minmax(140px, 1fr) 54px 84px minmax(0, 2fr) auto; gap: 10px; align-items: center; padding: 9px 12px; font-size: 13px; }
+    .link { display: grid; grid-template-columns: minmax(140px, 1fr) 54px 84px 64px minmax(0, 2fr) auto; gap: 10px; align-items: center; padding: 9px 12px; font-size: 13px; }
     .link + .link, .editrow + .link { border-top: 1px solid var(--line); }
     .link.off { background: #fbfbfc; }
     .link.off .note, .link.off .url { opacity: 0.55; }
@@ -110,6 +110,7 @@
     .pill.on { background: #e3f4ec; color: var(--green); }
     .pill.off { background: #eee; color: var(--muted); }
     .date { color: var(--muted); font-size: 12px; }
+    .gaid { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
     .url { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
     .editrow { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; padding: 10px 12px; background: #fff8fa; border-top: 1px solid var(--line); }
@@ -477,6 +478,8 @@
       el('span', { class: 'note' + (l.note ? '' : ' none'), text: (l.note || 'no note') + (deckLabel ? ` · ${deckLabel}` : ''), title: deckLabel ? `${l.note || 'no note'} · ${deckLabel}` : l.note || '' }),
       el('span', { class: 'pill ' + (l.disabled ? 'off' : 'on'), text: l.disabled ? 'Off' : 'On' }),
       el('span', { class: 'date', text: day(l.created) }),
+      // The id this link's events carry in Google Analytics (link_id).
+      el('span', { class: 'gaid', text: `GA ${l.code.slice(0, 6)}`, title: 'This link\u2019s link_id in Google Analytics' }),
       el('span', { class: 'url', text: l.url, title: l.url }),
       el('div', { class: 'acts' },
         el('button', { class: 'btn btn--sm btn--primary', text: 'Copy', onclick: () => copy(l.url) }),
