@@ -47,6 +47,23 @@ export const pages = [
     description: 'The Last Light pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
   },
   {
+    path: '/archive/investors-v1',
+    title: 'Investors (original)',
+    source: 'src/pages/ArchiveInvestorsV1Page.jsx',
+    description: '',
+  },
+  {
+    path: '/archive/home-usb-background',
+    title: 'Home — USB Background',
+    source: 'src/pages/ArchiveHomeUsbBackgroundPage.jsx',
+    description: '',
+  },
+  {
+    path: '/home-usb-background',
+    title: 'Navigate',
+    description: '',
+  },
+  {
     path: '/last-light-slides',
     title: 'Last Light slide viewer',
     source: 'src/pages/LastLightSlidesPage.jsx',
@@ -76,19 +93,19 @@ export const experiments = [
   {
     path: '/kickstarter-button-v2',
     title: 'Kickstarter Button v2',
-    active: true,
+    active: false,
     description: 'Flatter, "official-partner" take on the shipped Kickstarter CTA — response to v1 reading as designed-by-AI. Side-by-side with v1 for team review.',
   },
   {
     path: '/our-story-timeline',
     title: 'Our Story timeline',
-    active: true,
+    active: false,
     description: 'Milestone timeline proposed for the bottom of the About page — alternating cards zigzag around a centered line, collapsing to a left rail on mobile. WIP from external-site branch about-timeline-section; vendored here (not yet on main).',
   },
   {
     path: '/newsletter-on-about',
     title: 'Newsletter on About',
-    active: true,
+    active: false,
     description: 'NewsletterSignup mounted below the Support Kato.8 section on the About page, with the top spacing tightened so the form hugs the section above. WIP from external-site branch mount-newsletter-on-about.',
   },
   {
