@@ -43,6 +43,13 @@ affecting the others. **Regenerate** (after a confirm) gives a link a new
 address for the same deck and note, and the old address stops working: use
 it when a link has been forwarded. Send the investor the new one.
 
+Each deck's preview is its first slide, or a website's top-level
+`thumbnail.jpg` (or `thumbnail.png`, `og.jpg`); without one it shows "No
+preview". Previews are fetched from the store once and cached in
+`.cache/thumbs/`, so decks uploaded from another checkout show them too.
+Right after an upload the store can lag for up to a minute: if a preview is
+missing, press Refresh.
+
 There's no Push: changes go straight to Cloudflare. The **Live / Local**
 switch picks the real store or `wrangler dev`'s local one for testing. The
 panel is dev-only (`scripts/dev-admin/decks-plugin.mjs`) and never part of a

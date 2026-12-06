@@ -53,8 +53,9 @@
  *   DELETE /__decks/api/decks/<id>      → delete the deck, its slides and links
  *   GET    /__decks/api/thumb/<id>.jpg?v=<version>
  *                                       → first slide or the site's own
- *                                         thumbnail (404 if this machine
- *                                         didn't do the upload, or none)
+ *                                         thumbnail, cached locally and
+ *                                         fetched from the store if missing
+ *                                         (404 if the deck has none)
  *   POST   /__decks/api/links           → new link { deck, note }
  *   PATCH  /__decks/api/links/<code>    → change { note?, disabled? }
  *   DELETE /__decks/api/links/<code>    → delete a link for good
@@ -232,13 +233,17 @@ export function devDecksAdmin() {
             return sendJson(res, 200, data)
           }
 
-          // Thumbnails are local files keyed by id + version: no KV call needed.
+          // Thumbnails are local files keyed by id + version. One missing here
+          // (uploaded from another checkout) is fetched from the store once.
           const t = url.match(/^\/api\/thumb\/([^/]+)\.jpg$/)
           if (t && req.method === 'GET') {
             const version = params.get('v') || ''
             if (!DECK_ID_RE.test(t[1]) || !VERSION_RE.test(version)) return sendJson(res, 400, { error: 'bad thumbnail' })
-            const file = kv.thumbPath({ id: t[1], version })
-            if (!fs.existsSync(file)) return sendJson(res, 404, { error: 'no thumbnail' })
+            const file = await serial(() => kv.ensureThumb({ id: t[1], version }, opts)).catch((err) => {
+              console.warn(`[decks] thumbnail for ${t[1]}: ${err.message}`)
+              return null
+            })
+            if (!file) return sendJson(res, 404, { error: 'no thumbnail' })
             // A site's own thumbnail may be a PNG under the same name.
             const magic = Buffer.alloc(4)
             const fd = fs.openSync(file, 'r')

@@ -49,7 +49,7 @@ export function liveConfigured() {
   return !fs.readFileSync(path.join(WORKER_DIR, 'wrangler.toml'), 'utf8').includes('REPLACE_WITH_')
 }
 
-async function wrangler({ local }, binding, ...args) {
+async function wrangler({ local, binary = false }, binding, ...args) {
   const bin = path.join(WORKER_DIR, 'node_modules', '.bin', 'wrangler')
   if (!fs.existsSync(bin)) throw new Error('wrangler isn\'t installed: run `npm install` in workers/pitch-decks.')
   if (!local && !liveConfigured()) {
@@ -60,6 +60,8 @@ async function wrangler({ local }, binding, ...args) {
       cwd: WORKER_DIR,
       maxBuffer: 64 * 1024 * 1024,
       timeout: 600_000,
+      // Raw bytes (slide images) instead of text.
+      ...(binary ? { encoding: 'buffer' } : {}),
     })
     return stdout
   } catch (err) {
@@ -359,6 +361,33 @@ export async function deleteDeck(id, opts) {
  */
 export function thumbPath(deck) {
   return path.join(THUMBS, `${deck.id}-${deck.version}.jpg`)
+}
+
+/**
+ * The deck's thumbnail, fetched from the store when this checkout doesn't
+ * have it cached (the deck was uploaded from another checkout or machine):
+ * slide 1 of a slides deck, or a site's thumbnail.jpg/thumbnail.png/og.jpg.
+ * Cached under the same name afterwards. Null if the deck has none, or the
+ * version asked for is no longer current.
+ */
+export async function ensureThumb({ id, version }, opts) {
+  const file = thumbPath({ id, version })
+  if (fs.existsSync(file)) return file
+  const deck = await readManifest(id, opts)
+  if (!deck || deck.version !== version) return null
+  let key
+  if (deckKind(deck) === 'site') {
+    const name = SITE_THUMBS.find((n) => (deck.files || []).includes(n))
+    if (!name) return null
+    key = fileKey(id, version, name)
+  } else {
+    key = imageKey(id, version, 1)
+  }
+  const bytes = await wrangler({ ...opts, binary: true }, 'SLIDES', 'kv', 'key', 'get', key)
+  if (!bytes || bytes.length < 4) return null
+  fs.mkdirSync(THUMBS, { recursive: true })
+  fs.writeFileSync(file, bytes)
+  return file
 }
 
 // ── Links ────────────────────────────────────────────────────────────────
