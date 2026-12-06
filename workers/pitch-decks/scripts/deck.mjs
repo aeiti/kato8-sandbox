@@ -17,6 +17,7 @@
  *   npm run deck -- disable <code>      (link shows "not available"; reversible)
  *   npm run deck -- enable <code>
  *   npm run deck -- remove <code>       (deletes the link for good)
+ *   npm run deck -- regenerate <code>   (new code for the same link; the old one stops)
  *
  * <code> can be the whole code or a unique prefix (as `list` prints it).
  * Add --local to work against `wrangler dev`'s local store instead of the
@@ -30,6 +31,7 @@ import {
   findLink,
   listDecks,
   listLinks,
+  regenerateLink,
   removeLink,
   renameDeck,
   updateLink,
@@ -137,8 +139,15 @@ try {
       console.log(`Removed the link${l.note ? ` for ${l.note}` : ''}.`)
       break
     }
+    case 'regenerate': {
+      const l = await findLink(arg, opts)
+      const next = await regenerateLink(l.code, opts)
+      console.log(`New link${l.note ? ` for ${l.note}` : ''}: ${next.url}`)
+      console.log('The old link stops working within about a minute everywhere.')
+      break
+    }
     default:
-      die('Usage: npm run deck -- upload|upload-site|decks|rename|delete-deck|link|list|disable|enable|remove …  [--local]\nSee the top of scripts/deck.mjs.')
+      die('Usage: npm run deck -- upload|upload-site|decks|rename|delete-deck|link|list|disable|enable|remove|regenerate …  [--local]\nSee the top of scripts/deck.mjs.')
   }
 } catch (err) {
   die(err.message)

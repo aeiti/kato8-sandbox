@@ -486,6 +486,7 @@
         el('a', { class: 'btn btn--sm', href: l.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗' }),
         el('button', { class: 'btn btn--sm', text: l.disabled ? 'Turn on' : 'Turn off', onclick: (e) => toggleLink(l, e.target) }),
         el('button', { class: 'btn btn--sm', text: 'Edit note', onclick: () => { state.editing = state.editing === l.code ? null : l.code; state.focusNext = true; render() } }),
+        el('button', { class: 'btn btn--sm', text: 'Regenerate', title: 'Give this link a new address; the current one stops working', onclick: (e) => regenerateLink(l, e.target) }),
         el('button', { class: 'btn btn--sm btn--danger', text: 'Delete', onclick: (e) => removeLink(l, e.target) }),
       ),
     )
@@ -513,6 +514,21 @@
       await api('PATCH', `/links/${l.code}`, { disabled: !l.disabled })
       toast(l.disabled ? 'Link turned on' : 'Link turned off (takes up to a minute everywhere)')
       await load()
+    } catch (err) { toast(err.message, true); btn.disabled = false }
+  }
+
+  async function regenerateLink(l, btn) {
+    const who = l.note ? ` for ${l.note}` : ''
+    const msg = `Regenerate the link${who}?\n\n` +
+      `The current link stops working (within about a minute everywhere), and anyone who has it sees "not available". ` +
+      `You get a new link to the same deck, with the same note, to send again.\n\n` +
+      `In Google Analytics it shows under a new link id. This can't be undone.`
+    if (!confirm(msg)) return
+    btn.disabled = true
+    try {
+      const link = await api('POST', `/links/${l.code}/regenerate`)
+      await load()
+      copy(link.url, 'New link created and copied. The old one no longer works.')
     } catch (err) { toast(err.message, true); btn.disabled = false }
   }
 
