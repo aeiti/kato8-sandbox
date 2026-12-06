@@ -58,6 +58,7 @@
  *   POST   /__decks/api/links           → new link { deck, note }
  *   PATCH  /__decks/api/links/<code>    → change { note?, disabled? }
  *   DELETE /__decks/api/links/<code>    → delete a link for good
+ *   POST   /__decks/api/links/<code>/regenerate → same link, new code (old one stops)
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -300,6 +301,13 @@ export function devDecksAdmin() {
               kv.uploadSite({ dir: real, title: id ? undefined : title, deck: id, source: tildify(real) }, opts),
             )
             return sendJson(res, id ? 200 : 201, deck)
+          }
+
+          // POST /__decks/api/links/<code>/regenerate → the link with a new code
+          const regen = url.match(/^\/api\/links\/([^/]+)\/regenerate$/)
+          if (regen && req.method === 'POST') {
+            if (!CODE_RE.test(regen[1])) return sendJson(res, 400, { error: 'Not a link code.' })
+            return sendJson(res, 200, await serial(() => kv.regenerateLink(regen[1], opts)))
           }
 
           const l = url.match(/^\/api\/links(?:\/([^/]+))?$/)

@@ -395,6 +395,30 @@ export async function updateLink(code, changes, opts) {
   return { code, url: linkFor(code, opts), ...link }
 }
 
+/**
+ * Give a link a new code: same deck, note and on/off state, and the old code
+ * stops working. For a link that was forwarded or leaked. The new key is
+ * written before the old one is deleted, so the investor is never without a
+ * working link. KV is eventually consistent: the old code can keep working
+ * for up to a minute in some Cloudflare locations.
+ */
+export async function regenerateLink(code, opts) {
+  if (!CODE_RE.test(code ?? '')) throw new Error('Not a link code.')
+  const current = (await listLinks(opts)).find((l) => l.code === code)
+  if (!current) throw new Error('No such link.')
+  const next = randomBytes(16).toString('base64url')
+  const link = {
+    deck: current.deck,
+    note: current.note,
+    disabled: Boolean(current.disabled),
+    created: current.created,
+    regenerated: new Date().toISOString(),
+  }
+  await putJson(opts, 'DECKS', next, link)
+  await wrangler(opts, 'DECKS', 'kv', 'key', 'delete', code)
+  return { code: next, url: linkFor(next, opts), replaced: code, ...link }
+}
+
 export async function removeLink(code, opts) {
   if (!CODE_RE.test(code ?? '')) throw new Error('Not a link code.')
   await wrangler(opts, 'DECKS', 'kv', 'key', 'delete', code)

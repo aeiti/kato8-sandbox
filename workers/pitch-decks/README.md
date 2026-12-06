@@ -37,9 +37,11 @@ How the links stay private:
 The easiest way to manage everything: run `npm run dev` in the sandbox root
 and open <http://localhost:5173/__decks> (also linked from `/__admin` and
 `/__bios`). There you can upload a deck, upload a new version, rename or
-delete it, and make, copy, switch off, annotate and delete its links. Give
-each investor their own link, so you can switch one off without affecting
-the others.
+delete it, and make, copy, switch off, annotate, regenerate and delete its
+links. Give each investor their own link, so you can switch one off without
+affecting the others. **Regenerate** (after a confirm) gives a link a new
+address for the same deck and note, and the old address stops working: use
+it when a link has been forwarded. Send the investor the new one.
 
 There's no Push: changes go straight to Cloudflare. The **Live / Local**
 switch picks the real store or `wrangler dev`'s local one for testing. The
@@ -177,6 +179,7 @@ npm run deck -- list                                     # every link, on/off, n
 npm run deck -- disable q3Zk8V                           # code or unique prefix
 npm run deck -- enable q3Zk8V
 npm run deck -- remove q3Zk8V                            # deletes the link for good
+npm run deck -- regenerate q3Zk8V                        # new address, old one stops
 ```
 
 The title is shown on a slides deck's page (a website shows its own). The note is only for you: it shows in the
