@@ -2,6 +2,14 @@ import { Link } from 'react-router-dom'
 import { sections, pages, decks, experiments } from '../data/homeSections'
 import '../styles/home.css'
 
+// Pitch Decks splits by page type: slide viewers live at /<deck>-slides,
+// everything else (the scrolling web decks) counts as a web deck.
+const isSlides = (deck) => /-slides$/.test(deck.path)
+const DECK_GROUPS = [
+  { title: 'Web decks', match: (deck) => !isSlides(deck) },
+  { title: 'Slides', match: isSlides },
+]
+
 export default function HomePage() {
   return (
     <main className="sandbox-home">
@@ -43,16 +51,21 @@ export default function HomePage() {
 
         <section className="sandbox-home_section">
           <h2 className="sandbox-home_section-title">Pitch Decks</h2>
-          <ul className="sandbox-home_list">
-            {decks.map((deck) => (
-              <li key={deck.path} className="sandbox-home_item">
-                <Link to={deck.path} className="sandbox-home_item-link">
-                  {deck.title}
-                </Link>
-                <p className="sandbox-home_item-desc">{deck.description}</p>
-              </li>
-            ))}
-          </ul>
+          {DECK_GROUPS.map((group) => (
+            <div key={group.title} className="sandbox-home_subsection">
+              <h3 className="sandbox-home_subsection-title">{group.title}</h3>
+              <ul className="sandbox-home_list">
+                {decks.filter(group.match).map((deck) => (
+                  <li key={deck.path} className="sandbox-home_item">
+                    <Link to={deck.path} className="sandbox-home_item-link">
+                      {deck.title}
+                    </Link>
+                    <p className="sandbox-home_item-desc">{deck.description}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
 
         <section className="sandbox-home_section">

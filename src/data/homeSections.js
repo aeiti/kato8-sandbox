@@ -14,6 +14,8 @@
  *   sections:    { path, title, description }
  *   pages:       { path, title, source, description }
  *   decks:       { path, title, source, description }  (same shape as pages)
+ * On the home page, decks whose path ends in `-slides` are listed under
+ * "Slides"; the rest under "Web decks".
  *   experiments: { path, title, active, description }
  * `active` drives the Active/Concluded badge on the Experiments list.
  * `source` (pages and decks) is the page's React source file under src/pages/;
