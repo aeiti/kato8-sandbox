@@ -114,6 +114,50 @@ panel only accepts folders inside `~/GitHub/kato8-decks` (set
 Each file is one KV write, so mind the free tier's 1,000 writes a day when
 uploading big sites more than once.
 
+## Analytics
+
+Every deck page reports reading activity to a GA4 property kept just for
+investor decks (separate from kato8studios.com's). The page never loads
+Google's script: `public/track.js` sends events to this Worker
+(`POST /e/<code>`), which checks them and forwards them through GA's
+Measurement Protocol (`src/analytics.js`).
+
+- **Events:** `deck_open`, `slide_view` / `slide_time` (slide decks),
+  `section_view` / `section_time` / `scroll_depth` (website decks: any
+  `main > section[data-n]` with an `id` and `data-label`), `deck_complete`,
+  `fullscreen_on`, `outbound_click`, `deck_leave`. Time counts only while
+  the tab is visible.
+- **Per investor:** each event carries `link_id`, the first 6 characters of
+  the link code, shown as "GA xxxxxx" on each link in `/__decks`. The code
+  itself and the link's note never reach Google; match ids to notes in the
+  panel.
+- **Added by the Worker, not the page:** `deck`, `deck_version`, `deck_kind`,
+  `slide_total`, a code-free `page_location` (`/deck/<deck-id>`), and rough
+  location from Cloudflare.
+- Website decks need no changes: the Worker adds the script to their entry
+  page.
+- Bad links, unknown events and other origins get the same empty 204, and
+  each link is rate-limited.
+
+### Setting it up (once)
+
+1. In Google Analytics, create a new property (e.g. "Kato.8 Investor
+   Decks") with a **web** data stream (any URL; the Worker's is fine).
+2. In the stream, under **Measurement Protocol API secrets**, create a
+   secret.
+3. Put the stream's measurement id (`G-…`) in `wrangler.toml` under
+   `[vars]` as `GA_MEASUREMENT_ID`, and store the secret:
+   `npx wrangler secret put GA_API_SECRET`. Deploy.
+4. In **Admin → Custom definitions**, add event-scoped dimensions `deck`,
+   `deck_version`, `deck_kind`, `link_id`, `slide_number`, `section_id`,
+   `section_label`, `nav_method`, `url_host`, and metrics `seconds`,
+   `seconds_visible`, `furthest`.
+5. To check it: set `GA_DEBUG = "1"`, open a link, and watch
+   **Admin → DebugView**. Set it back to `"0"` afterwards.
+
+Until the measurement id and secret are both set, events are checked and
+dropped, so local `wrangler dev` never sends anything.
+
 ## From the terminal
 
 ```bash

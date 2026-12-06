@@ -21,10 +21,20 @@
     cache.set(n, i)
   }
 
+  // Tells public/track.js (analytics) which slide is showing and how the
+  // reader got there. Only fires when the slide actually changes.
+  let reported = 0
+  function report(n, how) {
+    if (n === reported) return
+    reported = n
+    document.dispatchEvent(new CustomEvent('k8:slide', { detail: { n, how } }))
+  }
+
   let current = 1
-  function show(n) {
+  function show(n, how = 'click') {
     n = Math.min(pages, Math.max(1, n))
     current = n
+    report(n, how)
     img.src = src(n)
     img.alt = `${title}, slide ${n} of ${pages}`
     $('count').textContent = `${n} / ${pages}`
@@ -38,7 +48,7 @@
     preload(n - 1)
     preload(n + 2)
   }
-  const go = (d) => show(current + d)
+  const go = (d, how) => show(current + d, how)
 
   $('prev').addEventListener('click', () => go(-1))
   $('next').addEventListener('click', () => go(1))
@@ -51,6 +61,7 @@
     } else {
       const req = stage.requestFullscreen || stage.webkitRequestFullscreen
       if (req) req.call(stage)
+      document.dispatchEvent(new CustomEvent('k8:fullscreen', { detail: { n: current } }))
     }
   }
   $('fs').addEventListener('click', fullscreen)
@@ -62,10 +73,10 @@
   document.addEventListener('keydown', (e) => {
     if (phone.matches || e.metaKey || e.ctrlKey || e.altKey) return
     const k = e.key
-    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') go(1)
-    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') go(-1)
-    else if (k === 'Home') show(1)
-    else if (k === 'End') show(pages)
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') go(1, 'key')
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') go(-1, 'key')
+    else if (k === 'Home') show(1, 'key')
+    else if (k === 'End') show(pages, 'key')
     else if (k === 'f' || k === 'F') fullscreen()
     else return
     e.preventDefault()
@@ -83,7 +94,7 @@
     const dx = e.changedTouches[0].clientX - x0
     const dy = e.changedTouches[0].clientY - y0
     x0 = null
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1)
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1, 'swipe')
   })
 
   // A light deterrent only: anyone can still screenshot a slide.
@@ -100,6 +111,7 @@
       for (const e of entries) {
         if (!e.isIntersecting) continue
         current = Number(e.target.dataset.n)
+        report(current, 'scroll')
         history.replaceState(null, '', `#${current}`)
       }
     }, { threshold: 0.6 })
@@ -108,7 +120,7 @@
   phone.addEventListener('change', () => (phone.matches ? scrollTo(current) : show(current)))
 
   const fromHash = () => Number(location.hash.slice(1)) || 1
-  window.addEventListener('hashchange', () => (phone.matches ? scrollTo(fromHash()) : show(fromHash())))
-  show(fromHash())
+  window.addEventListener('hashchange', () => (phone.matches ? scrollTo(fromHash()) : show(fromHash(), 'hash')))
+  show(fromHash(), 'open')
   if (phone.matches && fromHash() > 1) scrollTo(fromHash())
 })()
