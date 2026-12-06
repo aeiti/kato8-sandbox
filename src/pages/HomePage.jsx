@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { sections, pages, experiments } from '../data/homeSections'
+import { sections, pages, decks, experiments } from '../data/homeSections'
 import '../styles/home.css'
 
 export default function HomePage() {
@@ -36,6 +36,20 @@ export default function HomePage() {
                   {page.title}
                 </Link>
                 <p className="sandbox-home_item-desc">{page.description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="sandbox-home_section">
+          <h2 className="sandbox-home_section-title">Pitch Decks</h2>
+          <ul className="sandbox-home_list">
+            {decks.map((deck) => (
+              <li key={deck.path} className="sandbox-home_item">
+                <Link to={deck.path} className="sandbox-home_item-link">
+                  {deck.title}
+                </Link>
+                <p className="sandbox-home_item-desc">{deck.description}</p>
               </li>
             ))}
           </ul>

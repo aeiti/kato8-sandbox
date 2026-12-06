@@ -19,7 +19,7 @@
  * Endpoints (all under /__admin):
  *   GET  /__admin                     → the manager UI (index.html)
  *   GET  /__admin/api/info            → { branch, isMain }
- *   GET  /__admin/api/data            → { sections, pages, experiments, components, crowdfunding }
+ *   GET  /__admin/api/data            → { sections, pages, decks, experiments, components, crowdfunding }
  *   PUT  /__admin/api/block/<name>    → rewrite one home-listing array
  *   POST /__admin/api/components      → rewrite previewEntries (+ slug renames)
  *   GET  /__admin/api/source?name=<n> → read one component's source file
@@ -77,6 +77,7 @@ const SEO_MARKER = '// ADMIN:SEO-ROUTES'
 const LISTING_BLOCKS = {
   sections: { file: HOME_FILE, anchor: 'export const sections = ' },
   pages: { file: HOME_FILE, anchor: PAGES_ANCHOR },
+  decks: { file: HOME_FILE, anchor: 'export const decks = ' },
   experiments: { file: HOME_FILE, anchor: 'export const experiments = ' },
 }
 
@@ -695,10 +696,14 @@ export function devAdmin() {
               })
             }
 
-            // Merge the entry into the provided (or on-disk) pages array.
+            // Which page listing gets the entry: Pages by default, or Pitch
+            // Decks when created from that tab. `pages` in the body and the
+            // reply is that block's array either way.
+            const anchor = body && body.block === 'decks' ? LISTING_BLOCKS.decks.anchor : PAGES_ANCHOR
+            // Merge the entry into the provided (or on-disk) array.
             let pages = Array.isArray(body && body.pages)
               ? stripInternal(body.pages)
-              : await readBlockFile(PAGES_ANCHOR)
+              : await readBlockFile(anchor)
             const existing = pages.find((p) => p && p.path === normPath)
             if (existing) {
               existing.title = title || existing.title
@@ -723,7 +728,7 @@ export function devAdmin() {
             // All validated — write pages block, source file, App.jsx, SEO.
             const homePath = path.join(root, HOME_FILE)
             const homeSrc = fs.readFileSync(homePath, 'utf8')
-            fs.writeFileSync(homePath, writeBlock(homeSrc, PAGES_ANCHOR, pages))
+            fs.writeFileSync(homePath, writeBlock(homeSrc, anchor, pages))
             fs.writeFileSync(abs, scaffoldPage({ component, routePath: normPath, title, description }))
             fs.writeFileSync(appPath, nextApp)
             fs.writeFileSync(seoPath, nextSeo)

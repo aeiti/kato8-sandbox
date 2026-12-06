@@ -363,6 +363,7 @@
     const BLOCKS = [
       { key: 'sections',    title: 'Browse',      kind: 'listing',   hasActive: false, noun: 'entry' },
       { key: 'pages',       title: 'Pages',       kind: 'page',      hasActive: false, noun: 'page' },
+      { key: 'decks',       title: 'Pitch Decks', kind: 'page',      hasActive: false, noun: 'deck page' },
       { key: 'experiments', title: 'Experiments', kind: 'listing',   hasActive: true,  noun: 'experiment' },
       { key: 'components',  title: 'Components',  kind: 'component',                    noun: 'component' },
       { key: 'crowdfunding', title: 'Crowdfunding', kind: 'game',                         noun: 'game',
@@ -449,7 +450,7 @@
     // listed on /archive instead (the server reports them as 'archive').
     function routeIssues() {
       const listed = new Set()
-      for (const key of ['sections', 'pages', 'experiments']) {
+      for (const key of ['sections', 'pages', 'decks', 'experiments']) {
         for (const e of state[key] || []) listed.add(e.path)
       }
       for (const r of routes) if ((r.listedIn || []).includes('archive')) listed.add(r.path)
@@ -733,13 +734,14 @@
             path,
             title: item.title,
             description: item.description || '',
-            pages: stripInternal(state.pages),
+            block: def.key,
+            pages: stripInternal(state[def.key]),
           }),
         })
         const body = await res.json()
         if (!res.ok) throw new Error(body.error || 'create failed')
-        state.pages = clone(body.pages)
-        saved.pages = clone(body.pages)
+        state[def.key] = clone(body.pages)
+        saved[def.key] = clone(body.pages)
         render()
         loadRoutes()
         toast('Created ' + body.component + ' (' + body.created.source + ') and wired its route.', 'ok')
