@@ -1,6 +1,7 @@
 /**
  * Home-page listing data — the three sections rendered on `/`:
- * Browse (`sections`), Pages (`pages`), and Experiments (`experiments`).
+ * Browse (`sections`), Pages (`pages`), Pitch Decks (`decks`), and
+ * Experiments (`experiments`).
  *
  * Split out of `HomePage.jsx` so the dev-only home manager
  * (`scripts/dev-admin/`, reachable at http://localhost:5173/__admin
@@ -12,9 +13,10 @@
  * Entry shapes:
  *   sections:    { path, title, description }
  *   pages:       { path, title, source, description }
+ *   decks:       { path, title, source, description }  (same shape as pages)
  *   experiments: { path, title, active, description }
  * `active` drives the Active/Concluded badge on the Experiments list.
- * `source` (pages only) is the page's React source file under src/pages/;
+ * `source` (pages and decks) is the page's React source file under src/pages/;
  * the dev admin panel edits it in place and lives-previews it, and the
  * admin's "Add page" scaffolds the file + wires its route in src/App.jsx.
  */
@@ -40,6 +42,9 @@ export const pages = [
     source: 'src/pages/CrowdfundingGamesPage.jsx',
     description: 'Full-page preview of the crowdfunding games landing plus its six per-game detail pages (main-section layout, placeholder content). Live on staging; previewed here for review.',
   },
+]
+
+export const decks = [
   {
     path: '/last-light-deck',
     title: 'Last Light web deck',
@@ -53,28 +58,16 @@ export const pages = [
     description: 'Demo of the investor slide viewer: the Last Light deck as slides with arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
   },
   {
-    path: '/usb-slides',
-    title: 'Universal Serial Blade slide viewer',
-    source: 'src/pages/UsbSlidesPage.jsx',
-    description: 'The Universal Serial Blade investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
-  },
-  {
-    path: '/big-boss-cleanup-slides',
-    title: 'Big Boss Cleanup slide viewer',
-    source: 'src/pages/BigBossCleanupSlidesPage.jsx',
-    description: 'The Big Boss Cleanup investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
-  },
-  {
-    path: '/kato8-studios-slides',
-    title: 'Kato.8 Studios slide viewer',
-    source: 'src/pages/Kato8StudiosSlidesPage.jsx',
-    description: 'The Kato.8 Studios investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
-  },
-  {
     path: '/usb-deck',
     title: 'Universal Serial Blade web deck',
     source: 'src/pages/UsbDeckPage.jsx',
     description: 'The Universal Serial Blade pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
+  },
+  {
+    path: '/usb-slides',
+    title: 'Universal Serial Blade slide viewer',
+    source: 'src/pages/UsbSlidesPage.jsx',
+    description: 'The Universal Serial Blade investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
   },
   {
     path: '/big-boss-cleanup-deck',
@@ -83,10 +76,22 @@ export const pages = [
     description: 'The Big Boss Cleanup pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
   },
   {
+    path: '/big-boss-cleanup-slides',
+    title: 'Big Boss Cleanup slide viewer',
+    source: 'src/pages/BigBossCleanupSlidesPage.jsx',
+    description: 'The Big Boss Cleanup investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
+  },
+  {
     path: '/kato8-studios-deck',
     title: 'Kato.8 Studios web deck',
     source: 'src/pages/Kato8StudiosDeckPage.jsx',
     description: 'The Kato.8 Studios pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
+  },
+  {
+    path: '/kato8-studios-slides',
+    title: 'Kato.8 Studios slide viewer',
+    source: 'src/pages/Kato8StudiosSlidesPage.jsx',
+    description: 'The Kato.8 Studios investor deck in the slide viewer: arrow keys, swipe, click-to-advance and full screen; phones scroll a stacked column. Financial figures are placeholders.',
   },
 ]
 

@@ -2,7 +2,7 @@
  * Read/rewrite a single data literal inside a source file, by anchor.
  *
  * The home manager (see plugin.mjs) uses this to edit the `sections`,
- * `pages`, and `experiments` arrays in `src/data/homeSections.js`
+ * `pages`, `decks`, and `experiments` arrays in `src/data/homeSections.js`
  * without disturbing anything else in the file. The approach mirrors
  * external-site's dev-admin serializer:
  *
