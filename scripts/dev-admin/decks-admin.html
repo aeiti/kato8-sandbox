@@ -100,11 +100,6 @@
     .inline input[type=text] { width: auto; flex: 1; min-width: 180px; }
     .sub { padding: 10px 12px; background: #fff8fa; border-bottom: 1px solid var(--line); }
 
-    .link { display: grid; grid-template-columns: minmax(140px, 1fr) 80px 84px 64px minmax(0, 2fr) auto; gap: 10px; align-items: center; padding: 9px 12px; font-size: 13px; }
-    .link + .link, .editrow + .link { border-top: 1px solid var(--line); }
-    .link.off { background: #fbfbfc; }
-    .link.off .note, .link.off .url { opacity: 0.55; }
-    @media (max-width: 860px) { .link { grid-template-columns: 1fr auto; } .link .url { grid-column: 1 / -1; } }
     .nolinks { padding: 10px 12px; font-size: 13px; color: var(--muted); font-style: italic; }
     .note { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .note.none { color: var(--muted); font-weight: 400; font-style: italic; }
@@ -115,10 +110,43 @@
     .date { color: var(--muted); font-size: 12px; }
     .gaid { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
     .url { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
-    .editrow { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; padding: 10px 12px; background: #fff8fa; border-top: 1px solid var(--line); }
 
     .empty { color: var(--muted); font-size: 13px; padding: 20px 4px; text-align: center; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+    .tabs button { appearance: none; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); padding: 8px 14px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    .tabs button.on { color: var(--ink); border-bottom-color: var(--pink); }
+    .tabs .count { font-size: 11px; font-weight: 700; background: #ecebf6; color: #4b4b7a; border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+    [hidden] { display: none !important; }
+
+    select { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); max-width: 220px; }
+    .tablewrap { overflow-x: auto; }
+    table.ltable { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ltable th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); background: #fafafd; white-space: nowrap; }
+    .ltable th button { appearance: none; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; padding: 0; }
+    .ltable th button:hover, .ltable th button.sorted { color: var(--ink); }
+    .ltable td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    .ltable tbody tr:last-child td { border-bottom: 0; }
+    .ltable tbody tr:hover { background: #fbfbfd; }
+    .ltable tr.off .note, .ltable tr.off .deckcell { opacity: 0.55; }
+    .ltable td.note { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ltable td.rowacts { text-align: right; white-space: nowrap; }
+    .ltable td.rowacts .btn + .btn { margin-left: 4px; }
+    .ltable td.date { white-space: nowrap; }
+    .deckcell { white-space: nowrap; }
+    .deckcell .kind { margin-left: 6px; font-size: 10px; padding: 1px 6px; }
+    .deckcell.gone { color: #b3352f; font-style: italic; }
+    .noteform { display: flex; gap: 6px; }
+    .noteform input { min-width: 180px; }
+    .newlink { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 16px; background: #fff8fa; border-bottom: 1px solid var(--line); }
+    .newlink input[type=text] { flex: 1; min-width: 220px; width: auto; }
+    .newlink .created { flex: 1; margin: 0; }
+    .linksummary { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; font-size: 13px; color: var(--muted); }
+    .menu { position: fixed; z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(27, 27, 38, 0.14); padding: 4px; min-width: 170px; }
+    .menu button, .menu a { display: block; width: 100%; text-align: left; appearance: none; border: 0; background: none; font: inherit; font-size: 13px; color: var(--ink); padding: 7px 10px; border-radius: 6px; cursor: pointer; text-decoration: none; }
+    .menu button:hover, .menu a:hover { background: #f4f4f8; }
+    .menu .danger { color: #b3352f; }
+    .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
     .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--cobalt); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity 0.2s; z-index: 40; max-width: 80vw; pointer-events: none; }
     .toast.show { opacity: 1; }
     .toast.err { background: #7a2b2b; }
@@ -140,59 +168,92 @@
   <div class="wrap">
     <div class="banner" id="banner" style="display:none"></div>
 
-    <div class="card">
-      <div class="card__head"><h2>Upload a deck</h2></div>
-      <div class="card__body">
-        <form class="upform" id="upform" autocomplete="off">
-          <div class="field">
-            <label for="f-file">PowerPoint or PDF file</label>
-            <input type="file" id="f-file" accept=".pptx,.ppt,.pdf" required />
-          </div>
-          <div class="field">
-            <label for="f-title">Title (shown on the page)</label>
-            <input type="text" id="f-title" placeholder="Last Light" required maxlength="200" />
-          </div>
-          <button class="btn btn--primary" type="submit" id="upload">Upload deck</button>
-        </form>
-        <p class="hint">The file is turned into slide images on this Mac (PowerPoint may open briefly; it takes 5–20 seconds), then stored with the Worker.
-          Then make a link per investor below, so you can switch them off one at a time. To change a deck later, use <b>Upload slides version</b> on it: its links keep working and show the new slides.</p>
-        <hr class="upsep" />
-        <form class="upform" id="siteform" autocomplete="off">
-          <div class="field">
-            <label for="s-dir">Or a website: its folder on this Mac</label>
-            <input type="text" id="s-dir" required spellcheck="false" />
-          </div>
-          <div class="field">
-            <label for="s-title">Title (shown in this panel)</label>
-            <input type="text" id="s-title" placeholder="Last Light" required maxlength="200" />
-          </div>
-          <button class="btn btn--primary" type="submit" id="site-upload">Upload website deck</button>
-        </form>
-        <p class="hint">A hand-built static site: a folder with an <code>index.html</code> and its CSS, scripts, images and fonts, linked with relative URLs.
-          Only folders inside <code id="sites-root">~/GitHub/kato8-decks</code> are accepted. Links open the site as is, without the slide viewer.
-          Use <b>Upload website version</b> on a deck to replace it with a newer copy of the folder.</p>
-        <div class="status" id="status"><span class="spinner"></span><span id="status-text"></span></div>
-      </div>
+    <div class="tabs" role="tablist">
+      <button id="tab-links" role="tab">Links<span class="count" id="count-links"></span></button>
+      <button id="tab-decks" role="tab">Decks<span class="count" id="count-decks"></span></button>
     </div>
 
-    <div class="card">
-      <div class="card__head">
-        <h2 id="list-title">Decks</h2>
-        <span class="spacer"></span>
-        <input type="search" id="filter" placeholder="Filter by title or who it's for" style="max-width:260px" />
-        <button class="btn btn--sm" id="refresh">Refresh</button>
+    <section id="view-links">
+      <div class="card">
+        <div class="card__head">
+          <h2 id="links-title">Links</h2>
+          <span class="spacer"></span>
+          <input type="search" id="lfilter" placeholder="Search who it's for, deck or GA id" style="max-width:250px" />
+          <select id="ldeck" aria-label="Deck"></select>
+          <select id="lstatus" aria-label="Status">
+            <option value="">On and off</option>
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select>
+          <button class="btn btn--sm btn--primary" id="newlink-btn">+ New link</button>
+          <button class="btn btn--sm" id="refresh">Refresh</button>
+        </div>
+        <div id="newlink-box"></div>
+        <div class="tablewrap" id="links"><div class="empty">Loading…</div></div>
       </div>
-      <div class="card__body" id="list"><div class="empty">Loading…</div></div>
-    </div>
+    </section>
+
+    <section id="view-decks" hidden>
+      <div class="card">
+        <div class="card__head"><h2>Upload a deck</h2></div>
+        <div class="card__body">
+          <form class="upform" id="upform" autocomplete="off">
+            <div class="field">
+              <label for="f-file">PowerPoint or PDF file</label>
+              <input type="file" id="f-file" accept=".pptx,.ppt,.pdf" required />
+            </div>
+            <div class="field">
+              <label for="f-title">Title (shown on the page)</label>
+              <input type="text" id="f-title" placeholder="Last Light" required maxlength="200" />
+            </div>
+            <button class="btn btn--primary" type="submit" id="upload">Upload deck</button>
+          </form>
+          <p class="hint">The file is turned into slide images on this Mac (PowerPoint may open briefly; it takes 5–20 seconds), then stored with the Worker.
+            Then make a link per investor on the <b>Links</b> tab, so you can switch them off one at a time. To change a deck later, use <b>Upload slides version</b> on it: its links keep working and show the new slides.</p>
+          <hr class="upsep" />
+          <form class="upform" id="siteform" autocomplete="off">
+            <div class="field">
+              <label for="s-dir">Or a website: its folder on this Mac</label>
+              <input type="text" id="s-dir" required spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="s-title">Title (shown in this panel)</label>
+              <input type="text" id="s-title" placeholder="Last Light" required maxlength="200" />
+            </div>
+            <button class="btn btn--primary" type="submit" id="site-upload">Upload website deck</button>
+          </form>
+          <p class="hint">A hand-built static site: a folder with an <code>index.html</code> and its CSS, scripts, images and fonts, linked with relative URLs.
+            Only folders inside <code id="sites-root">~/GitHub/kato8-decks</code> are accepted. Links open the site as is, without the slide viewer.
+            Use <b>Upload website version</b> on a deck to replace it with a newer copy of the folder.</p>
+          <div class="status" id="status"><span class="spinner"></span><span id="status-text"></span></div>
+        </div>
+      </div>
+
+
+      <div class="card">
+        <div class="card__head">
+          <h2 id="list-title">Decks</h2>
+          <span class="spacer"></span>
+          <input type="search" id="filter" placeholder="Filter by title" style="max-width:220px" />
+          <button class="btn btn--sm" id="refresh-decks">Refresh</button>
+        </div>
+        <div class="card__body" id="list"><div class="empty">Loading…</div></div>
+      </div>
+    </section>
   </div>
 
   <div class="toast" id="toast"></div>
 
 <script>
   const $ = (id) => document.getElementById(id)
-  // ui: per-deck open sub-forms ({ [deckId]: 'rename' | 'link' }), the link
-  // being edited, the last created link, and decks with an upload running.
-  const state = { info: null, store: null, decks: [], links: [], ui: {}, editing: null, created: null, uploading: new Set(), focusNext: false }
+  // ui: per-deck open sub-forms ({ [deckId]: 'rename' | 'site' }); editing:
+  // the link whose note is being edited; newLink: the new-link form's deck
+  // ('' for none chosen; null when closed); created: the last created link;
+  // uploading: decks with an upload running; sort: the links table's order.
+  const state = {
+    info: null, store: null, tab: 'links', decks: [], links: [], ui: {}, editing: null, newLink: null, created: null,
+    uploading: new Set(), focusNext: false, sort: { key: 'created', dir: -1 },
+  }
 
   function el(tag, props = {}, ...kids) {
     const n = document.createElement(tag)
@@ -279,6 +340,7 @@
     $('store-live').classList.toggle('on', store === 'live')
     $('store-local').classList.toggle('on', store === 'local')
     $('list-title').textContent = store === 'live' ? 'Live decks' : 'Local decks (testing only)'
+    $('links-title').textContent = store === 'live' ? 'Live links' : 'Local links (testing only)'
     const b = $('banner')
     if (!state.info.liveReady) {
       b.style.display = ''
@@ -294,11 +356,14 @@
     state.ui = {}
     state.editing = null
     state.created = null
+    state.newLink = null
+    $('ldeck').value = ''
     load()
   }
 
   async function load() {
     $('list').classList.add('busy')
+    $('links').classList.add('busy')
     try {
       const data = await api('GET', '/data')
       state.decks = data.decks
@@ -306,19 +371,61 @@
       render()
     } catch (err) {
       $('list').replaceChildren(el('div', { class: 'empty', text: err.message }))
+      $('links').replaceChildren(el('div', { class: 'empty', text: err.message }))
     } finally {
       $('list').classList.remove('busy')
+      $('links').classList.remove('busy')
     }
   }
 
-  function linkMatches(l, q) {
-    return `${l.note || ''}`.toLowerCase().includes(q)
+  function showTab(tab) {
+    state.tab = tab
+    try { localStorage.setItem('decks-tab', tab) } catch {}
+    $('tab-links').classList.toggle('on', tab === 'links')
+    $('tab-decks').classList.toggle('on', tab === 'decks')
+    $('tab-links').setAttribute('aria-selected', String(tab === 'links'))
+    $('tab-decks').setAttribute('aria-selected', String(tab === 'decks'))
+    $('view-links').hidden = tab !== 'links'
+    $('view-decks').hidden = tab !== 'decks'
+    closeMenu()
+  }
+
+  /** Open the Links tab, optionally filtered to one deck or with the new-link form open for it. */
+  function goToLinks({ deck = '', newLink = false } = {}) {
+    $('ldeck').value = newLink ? '' : deck
+    $('lfilter').value = ''
+    $('lstatus').value = ''
+    state.newLink = newLink ? deck : null
+    state.focusNext = newLink
+    showTab('links')
+    render()
+    scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const sortedDecks = () => [...state.decks].sort((a, b) => a.title.localeCompare(b.title))
+
+  /** <option>s for every deck, web decks then slides. */
+  function deckOptions(selected) {
+    const groups = [['Web decks', sortedDecks().filter(isSite)], ['Slides', sortedDecks().filter((d) => !isSite(d))]]
+    return groups.filter(([, ds]) => ds.length).map(([label, ds]) =>
+      el('optgroup', { label }, ...ds.map((d) => el('option', { value: d.id, text: d.title, selected: d.id === selected ? '' : null }))))
   }
 
   function render() {
+    closeMenu()
+    $('count-links').textContent = state.links.length
+    $('count-decks').textContent = state.decks.length
+    const chosen = $('ldeck').value
+    $('ldeck').replaceChildren(el('option', { value: '', text: 'All decks' }), ...deckOptions(chosen))
+    $('ldeck').value = state.decks.some((d) => d.id === chosen) ? chosen : ''
+    renderNewLink()
+    renderLinks()
+    renderDecks()
+  }
+
+  function renderDecks() {
     const q = $('filter').value.trim().toLowerCase()
-    const ids = new Set(state.decks.map((d) => d.id))
-    const decks = [...state.decks].sort((a, b) => a.title.localeCompare(b.title))
+    const decks = sortedDecks()
     const out = []
     // Web decks first, then slides, each under its own heading.
     const groups = [
@@ -328,37 +435,20 @@
     for (const group of groups) {
       const shown = []
       for (const deck of decks.filter(group.match)) {
-        let links = state.links.filter((l) => l.deck === deck.id)
-        if (q && !deck.title.toLowerCase().includes(q)) {
-          links = links.filter((l) => linkMatches(l, q))
-          if (!links.length) continue
-        }
-        shown.push(renderDeck(deck, links))
+        if (q && !deck.title.toLowerCase().includes(q)) continue
+        shown.push(renderDeck(deck))
       }
       if (shown.length) {
         out.push(el('h3', { class: 'group', text: `${group.label} (${shown.length})` }), ...shown)
       }
     }
-    let orphans = state.links.filter((l) => !ids.has(l.deck))
-    if (q) orphans = orphans.filter((l) => linkMatches(l, q) || String(l.deck).includes(q))
-    if (orphans.length) {
-      out.push(el('div', { class: 'deck' },
-        el('div', { class: 'deck__head' },
-          el('div', { class: 'deck__info' },
-            el('span', { class: 'deck__title', text: 'Orphaned links' }),
-            el('span', { class: 'deck__meta', text: 'These links point at a deck that no longer exists, so they show "not available". Delete them, or leave them switched off.' }),
-          ),
-        ),
-        ...orphans.flatMap((l) => renderLink(l, `deck "${l.deck}" (deleted)`)),
-      ))
-    }
     if (!out.length) {
-      out.push(el('div', { class: 'empty', text: state.decks.length || state.links.length ? 'Nothing matches.' : 'No decks yet. Upload one above.' }))
+      out.push(el('div', { class: 'empty', text: state.decks.length ? 'Nothing matches.' : 'No decks yet. Upload one above.' }))
     }
     $('list').replaceChildren(...out)
   }
 
-  function renderDeck(deck, links) {
+  function renderDeck(deck) {
     const all = state.links.filter((l) => l.deck === deck.id)
     const on = all.filter((l) => !l.disabled).length
     const busy = state.uploading.has(deck.id)
@@ -381,10 +471,10 @@
           el('span', { class: 'kind' + (site ? ' site' : ''), text: site ? 'Website' : 'Slides' }),
           el('button', { class: 'btn btn--sm', text: mode === 'rename' ? 'Cancel' : 'Rename', onclick: () => toggleMode('rename') }),
         ),
-        el('span', { class: 'deck__meta', text: `${size(deck)} · updated ${day(deck.updated)} · ${plural(all.length, 'link')}, ${on} on` }),
+        el('span', { class: 'deck__meta', text: `${size(deck)} · updated ${day(deck.updated)}` }),
         el('span', { class: 'deck__meta' }, 'From ', el('code', { text: deck.source || '?' })),
         el('div', { class: 'deck__acts' },
-          el('button', { class: 'btn btn--sm btn--primary', text: mode === 'link' ? 'Cancel' : '+ New link', onclick: () => toggleMode('link') }),
+          el('button', { class: 'btn btn--sm btn--primary', text: '+ New link', onclick: () => goToLinks({ deck: deck.id, newLink: true }) }),
           el('button', { class: 'btn btn--sm', text: busy ? 'Uploading…' : 'Upload slides version', disabled: busy ? '' : null, onclick: () => fileInput.click() }),
           el('button', { class: 'btn btn--sm', text: mode === 'site' ? 'Cancel' : 'Upload website version', disabled: busy ? '' : null, onclick: () => toggleMode('site') }),
           el('button', { class: 'btn btn--sm btn--danger', text: 'Delete deck', onclick: (e) => removeDeck(deck, all.length, e.target) }),
@@ -394,11 +484,12 @@
     )
     const parts = [head]
     if (mode === 'rename') parts.push(renameForm(deck))
-    if (mode === 'link') parts.push(newLinkForm(deck))
     if (mode === 'site') parts.push(siteVersionForm(deck, all.length))
-    if (state.created && state.created.deck === deck.id) parts.push(createdBox(state.created))
-    if (links.length) parts.push(...links.flatMap((l) => renderLink(l)))
-    else parts.push(el('div', { class: 'nolinks', text: all.length ? 'No links match.' : 'No links yet. Use "+ New link" to make one for an investor.' }))
+    parts.push(all.length
+      ? el('div', { class: 'linksummary' },
+          el('span', { text: `${plural(all.length, 'link')}, ${on} on` }),
+          el('button', { class: 'btn btn--sm', text: 'View links →', onclick: () => goToLinks({ deck: deck.id }) }))
+      : el('div', { class: 'nolinks', text: 'No links yet. Use "+ New link" to make one for an investor.' }))
     return el('div', { class: 'deck' }, ...parts)
   }
 
@@ -455,36 +546,52 @@
     return form
   }
 
-  function newLinkForm(deck) {
-    const input = el('input', { type: 'text', maxlength: '300', placeholder: "Who it's for (only you see this), e.g. Jane, Acme Ventures", 'aria-label': "Who it's for" })
+  /** The new-link form, or the link just created, above the links table. */
+  function renderNewLink() {
+    const box = $('newlink-box')
+    if (state.created && state.newLink === null) {
+      const link = state.created
+      const deck = state.decks.find((d) => d.id === link.deck)
+      box.replaceChildren(el('div', { class: 'newlink' },
+        el('div', { class: 'created' },
+          el('div', { class: 'row' },
+            el('span', { class: 'url', text: `${link.note || 'New link'} · ${deck ? deck.title : link.deck}: ${link.url}` }),
+            el('button', { class: 'btn btn--sm btn--primary', text: 'Copy', onclick: () => copy(link.url) }),
+            el('a', { class: 'btn btn--sm', href: link.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗' }),
+            el('button', { class: 'btn btn--sm', text: 'Dismiss', onclick: () => { state.created = null; render() } }),
+          ),
+        ),
+      ))
+      return
+    }
+    if (state.newLink === null) return box.replaceChildren()
+    if (!state.decks.length) {
+      box.replaceChildren(el('div', { class: 'newlink', text: 'Upload a deck first (Decks tab).' }))
+      return
+    }
+    const deck = el('select', { 'aria-label': 'Deck', required: '' },
+      el('option', { value: '', text: 'Choose a deck…' }), ...deckOptions(state.newLink))
+    const note = el('input', { type: 'text', maxlength: '300', placeholder: "Who it's for (only you see this), e.g. Jane, Acme Ventures", 'aria-label': "Who it's for" })
     const save = el('button', { class: 'btn btn--sm btn--primary', type: 'submit', text: 'Create link' })
-    const form = el('form', { class: 'sub inline', onsubmit: async (e) => {
+    const cancel = el('button', { class: 'btn btn--sm', type: 'button', text: 'Cancel', onclick: () => { state.newLink = null; render() } })
+    const form = el('form', { class: 'newlink', onsubmit: async (e) => {
       e.preventDefault()
+      if (!deck.value) return toast('Choose a deck for the link.', true)
       save.disabled = true
       save.textContent = 'Creating…'
       try {
-        const link = await api('POST', '/links', { deck: deck.id, note: input.value })
-        state.ui[deck.id] = null
+        const link = await api('POST', '/links', { deck: deck.value, note: note.value })
+        state.newLink = null
         state.created = link
         copy(link.url, 'Link created and copied')
         await load()
       } catch (err) { toast(err.message, true); save.disabled = false; save.textContent = 'Create link' }
-    } }, input, save)
-    focusOnce(input)
-    return form
-  }
-
-  function createdBox(link) {
-    return el('div', { class: 'sub' },
-      el('div', { class: 'created' },
-        el('div', { class: 'row' },
-          el('span', { class: 'url', text: link.url }),
-          el('button', { class: 'btn btn--sm btn--primary', text: 'Copy', onclick: () => copy(link.url) }),
-          el('a', { class: 'btn btn--sm', href: link.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗' }),
-          el('button', { class: 'btn btn--sm', text: 'Dismiss', onclick: () => { state.created = null; render() } }),
-        ),
-      ),
-    )
+    } }, deck, note, save, cancel)
+    box.replaceChildren(form)
+    if (state.focusNext) {
+      state.focusNext = false
+      setTimeout(() => (state.newLink ? note : deck).focus())
+    }
   }
 
   // Cloudflare caches each link for up to a minute, so turning one off (or
@@ -524,43 +631,133 @@
   }
   setInterval(() => document.querySelectorAll('.pill[data-until]').forEach(tickPill), 1000)
 
-  function renderLink(l, deckLabel) {
-    const row = el('div', { class: 'link' + (l.disabled ? ' off' : '') },
-      el('span', { class: 'note' + (l.note ? '' : ' none'), text: (l.note || 'no note') + (deckLabel ? ` · ${deckLabel}` : ''), title: deckLabel ? `${l.note || 'no note'} · ${deckLabel}` : l.note || '' }),
-      statusPill(l),
-      el('span', { class: 'date', text: day(l.created) }),
-      // The id this link's events carry in Google Analytics (link_id).
-      el('span', { class: 'gaid', text: `GA ${l.code.slice(0, 6)}`, title: 'This link\u2019s link_id in Google Analytics' }),
-      el('span', { class: 'url', text: l.url, title: l.url }),
-      el('div', { class: 'acts' },
-        el('button', { class: 'btn btn--sm btn--primary', text: 'Copy', onclick: () => copy(l.url) }),
-        el('a', { class: 'btn btn--sm', href: l.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗' }),
-        el('button', { class: 'btn btn--sm', text: l.disabled ? 'Turn on' : 'Turn off', onclick: (e) => toggleLink(l, e.target) }),
-        el('button', { class: 'btn btn--sm', text: 'Edit note', onclick: () => { state.editing = state.editing === l.code ? null : l.code; state.focusNext = true; render() } }),
-        el('button', { class: 'btn btn--sm', text: 'Regenerate', title: 'Give this link a new address; the current one stops working', onclick: (e) => regenerateLink(l, e.target) }),
-        el('button', { class: 'btn btn--sm btn--danger', text: 'Delete', onclick: (e) => removeLink(l, e.target) }),
-      ),
-    )
-    if (state.editing !== l.code) return [row]
-    const note = el('input', { type: 'text', value: l.note || '', maxlength: '300', 'aria-label': "Who it's for", placeholder: "Who it's for" })
-    const save = el('button', { class: 'btn btn--sm btn--primary', type: 'submit', text: 'Save' })
-    const onsubmit = async (e) => {
-      e.preventDefault()
-      save.disabled = true
-      try {
-        await api('PATCH', `/links/${l.code}`, { note: note.value })
-        state.editing = null
-        toast('Saved')
-        await load()
-      } catch (err) { toast(err.message, true); save.disabled = false }
-    }
-    const cancel = el('button', { class: 'btn btn--sm', type: 'button', text: 'Cancel', onclick: () => { state.editing = null; render() } })
-    focusOnce(note)
-    return [row, el('form', { class: 'editrow', onsubmit }, note, save, cancel)]
+  const SORTS = {
+    note: (l) => (l.note || '\uffff').toLowerCase(),
+    deck: (l) => (state.decks.find((d) => d.id === l.deck)?.title || '\uffff').toLowerCase(),
+    status: (l) => (l.disabled ? 1 : 0),
+    created: (l) => l.created || '',
   }
 
-  async function toggleLink(l, btn) {
-    btn.disabled = true
+  function renderLinks() {
+    const deckById = new Map(state.decks.map((d) => [d.id, d]))
+    const q = $('lfilter').value.trim().toLowerCase()
+    const fdeck = $('ldeck').value
+    const fstatus = $('lstatus').value
+    const rows = state.links.filter((l) => {
+      if (fdeck && l.deck !== fdeck) return false
+      if (fstatus === 'on' && l.disabled) return false
+      if (fstatus === 'off' && !l.disabled) return false
+      const d = deckById.get(l.deck)
+      return !q || `${l.note || ''} ${d ? d.title : l.deck} ${l.code.slice(0, 6)}`.toLowerCase().includes(q)
+    })
+    const { key, dir } = state.sort
+    rows.sort((a, b) => {
+      const x = SORTS[key](a)
+      const y = SORTS[key](b)
+      return (x < y ? -1 : x > y ? 1 : 0) * dir || String(b.created || '').localeCompare(String(a.created || ''))
+    })
+    if (!rows.length) {
+      $('links').replaceChildren(el('div', { class: 'empty', text: state.links.length
+        ? 'No links match.'
+        : state.decks.length ? 'No links yet. Use "+ New link" to make one for an investor.' : 'No decks yet. Upload one on the Decks tab.' }))
+      return
+    }
+    const th = (k, label) => {
+      if (!k) return el('th', { text: label })
+      const on = key === k
+      return el('th', { 'aria-sort': on ? (dir > 0 ? 'ascending' : 'descending') : null },
+        el('button', { class: on ? 'sorted' : null, text: label + (on ? (dir > 0 ? ' ▲' : ' ▼') : ''), onclick: () => {
+          state.sort = { key: k, dir: on ? -dir : k === 'created' ? -1 : 1 }
+          renderLinks()
+        } }))
+    }
+    $('links').replaceChildren(el('table', { class: 'ltable' },
+      el('thead', {}, el('tr', {},
+        th('note', "Who it's for"), th('deck', 'Deck'), th('status', 'Status'), th('created', 'Created'),
+        el('th', { text: 'GA id', title: 'The link_id this link\u2019s events carry in Google Analytics' }), el('th', {}),
+      )),
+      el('tbody', {}, ...rows.map((l) => renderLinkRow(l, deckById.get(l.deck)))),
+    ))
+    if (state.focusNext) {
+      state.focusNext = false
+      const input = $('links').querySelector('.noteform input')
+      if (input) setTimeout(() => input.focus())
+    }
+  }
+
+  function renderLinkRow(l, deck) {
+    let noteCell
+    if (state.editing === l.code) {
+      const note = el('input', { type: 'text', value: l.note || '', maxlength: '300', 'aria-label': "Who it's for", placeholder: "Who it's for" })
+      const save = el('button', { class: 'btn btn--sm btn--primary', type: 'submit', text: 'Save' })
+      const cancel = el('button', { class: 'btn btn--sm', type: 'button', text: 'Cancel', onclick: () => { state.editing = null; render() } })
+      noteCell = el('td', {}, el('form', { class: 'noteform', onsubmit: async (e) => {
+        e.preventDefault()
+        save.disabled = true
+        try {
+          await api('PATCH', `/links/${l.code}`, { note: note.value })
+          state.editing = null
+          toast('Saved')
+          await load()
+        } catch (err) { toast(err.message, true); save.disabled = false }
+      } }, note, save, cancel))
+    } else {
+      noteCell = el('td', { class: 'note' + (l.note ? '' : ' none'), text: l.note || 'no note', title: l.note || '' })
+    }
+    const deckCell = deck
+      ? el('td', { class: 'deckcell' }, deck.title, el('span', { class: 'kind' + (isSite(deck) ? ' site' : ''), text: isSite(deck) ? 'Web' : 'Slides' }))
+      : el('td', { class: 'deckcell gone', text: 'Deleted deck', title: `"${l.deck}" no longer exists, so this link shows "not available". Delete it, or leave it off.` })
+    const more = el('button', { class: 'btn btn--sm', text: '⋯', title: 'More', 'aria-label': 'More actions', 'aria-haspopup': 'menu', onclick: (e) => {
+      e.stopPropagation()
+      openMenu(l, more)
+    } })
+    return el('tr', { class: l.disabled ? 'off' : null },
+      noteCell,
+      deckCell,
+      el('td', {}, statusPill(l)),
+      el('td', { class: 'date', text: day(l.created) }),
+      el('td', { class: 'gaid', text: l.code.slice(0, 6), title: 'This link\u2019s link_id in Google Analytics' }),
+      el('td', { class: 'rowacts' },
+        el('button', { class: 'btn btn--sm btn--primary', text: 'Copy', title: l.url, onclick: () => copy(l.url) }),
+        more,
+      ),
+    )
+  }
+
+  // The row's "⋯" menu, fixed-positioned so the table's scroll box can't clip it.
+  let menu = null
+  function closeMenu() {
+    if (menu) menu.remove()
+    menu = null
+  }
+  function openMenu(l, anchor) {
+    const wasFor = menu && menu.dataset.code
+    closeMenu()
+    if (wasFor === l.code) return
+    const act = (label, fn, cls) => el('button', { class: cls || null, role: 'menuitem', text: label, onclick: () => { closeMenu(); fn() } })
+    menu = el('div', { class: 'menu', role: 'menu' },
+      el('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer', role: 'menuitem', text: 'Open ↗', onclick: closeMenu }),
+      act(l.disabled ? 'Turn on' : 'Turn off', () => toggleLink(l)),
+      act('Edit note', () => { state.editing = l.code; state.focusNext = true; render() }),
+      el('hr'),
+      act('Regenerate…', () => regenerateLink(l)),
+      act('Delete…', () => removeLink(l), 'danger'),
+    )
+    menu.dataset.code = l.code
+    document.body.append(menu)
+    const r = anchor.getBoundingClientRect()
+    const m = menu.getBoundingClientRect()
+    const top = r.bottom + 4 + m.height > innerHeight ? r.top - 4 - m.height : r.bottom + 4
+    menu.style.top = `${Math.max(8, top)}px`
+    menu.style.left = `${Math.max(8, r.right - m.width)}px`
+    menu.querySelector('a, button').focus()
+  }
+  document.addEventListener('click', (e) => { if (menu && !menu.contains(e.target)) closeMenu() })
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu() })
+  addEventListener('scroll', closeMenu, true)
+  addEventListener('resize', closeMenu)
+
+  async function toggleLink(l) {
     try {
       await api('PATCH', `/links/${l.code}`, { disabled: !l.disabled })
       markPending(l.code, !l.disabled)
@@ -568,33 +765,33 @@
         ? 'Link turned on. It starts working everywhere within a minute.'
         : 'Link turned off. It stops opening everywhere within a minute; a deck someone already has open stays open until they reload.')
       await load()
-    } catch (err) { toast(err.message, true); btn.disabled = false }
+    } catch (err) { toast(err.message, true) }
   }
 
-  async function regenerateLink(l, btn) {
+  async function regenerateLink(l) {
     const who = l.note ? ` for ${l.note}` : ''
     const msg = `Regenerate the link${who}?\n\n` +
       `The current link stops working (within about a minute everywhere), and anyone who has it sees "not available". ` +
       `You get a new link to the same deck, with the same note, to send again.\n\n` +
       `In Google Analytics it shows under a new link id. This can't be undone.`
     if (!confirm(msg)) return
-    btn.disabled = true
     try {
       const link = await api('POST', `/links/${l.code}/regenerate`)
+      state.created = link
       await load()
       copy(link.url, 'New link created and copied. The old one stops working within a minute.')
-    } catch (err) { toast(err.message, true); btn.disabled = false }
+    } catch (err) { toast(err.message, true) }
   }
 
-  async function removeLink(l, btn) {
+  async function removeLink(l) {
     const who = l.note ? ` for ${l.note}` : ''
     if (!confirm(`Delete the link${who}?\n\nThis can't be undone: the link stops working for good. Use "Turn off" instead if you might want it back.`)) return
-    btn.disabled = true
     try {
       await api('DELETE', `/links/${l.code}`)
+      if (state.created && state.created.code === l.code) state.created = null
       toast('Link deleted. It stops opening everywhere within a minute.')
       await load()
-    } catch (err) { toast(err.message, true); btn.disabled = false }
+    } catch (err) { toast(err.message, true) }
   }
 
   async function removeDeck(deck, linkCount, btn) {
@@ -653,11 +850,10 @@
     const timer = setTimeout(() => showStatus('Uploading slides…'), 12000)
     try {
       const d = await uploadFile('/decks', file, title)
-      toast(`Added "${d.title}" (${plural(d.pages, 'slide')}). Make a link for it below.`)
+      toast(`Added "${d.title}" (${plural(d.pages, 'slide')}). Make a link for it.`)
       $('upform').reset()
-      state.ui = { [d.id]: 'link' }
-      state.focusNext = true
       await load()
+      goToLinks({ deck: d.id, newLink: true })
     } catch (err) {
       toast(err.message, true)
     } finally {
@@ -680,12 +876,11 @@
     showStatus('Uploading the website…')
     try {
       const d = await api('POST', '/sites', { dir, title })
-      toast(`Added "${d.title}" (website, ${plural(d.fileCount, 'file')}). Make a link for it below.`)
+      toast(`Added "${d.title}" (website, ${plural(d.fileCount, 'file')}). Make a link for it.`)
       $('siteform').reset()
       $('s-dir').value = ''
-      state.ui = { [d.id]: 'link' }
-      state.focusNext = true
       await load()
+      goToLinks({ deck: d.id, newLink: true })
     } catch (err) {
       toast(err.message, true)
     } finally {
@@ -695,8 +890,20 @@
     }
   })
 
-  $('filter').addEventListener('input', render)
+  $('filter').addEventListener('input', renderDecks)
+  $('lfilter').addEventListener('input', renderLinks)
+  $('ldeck').addEventListener('change', renderLinks)
+  $('lstatus').addEventListener('change', renderLinks)
   $('refresh').addEventListener('click', load)
+  $('refresh-decks').addEventListener('click', load)
+  $('tab-links').addEventListener('click', () => showTab('links'))
+  $('tab-decks').addEventListener('click', () => showTab('decks'))
+  $('newlink-btn').addEventListener('click', () => {
+    state.newLink = state.newLink === null ? $('ldeck').value : null
+    state.created = null
+    state.focusNext = true
+    renderNewLink()
+  })
   $('store-live').addEventListener('click', () => setStore('live'))
   $('store-local').addEventListener('click', () => setStore('local'))
 
@@ -712,7 +919,9 @@
       $('s-dir').placeholder = `${state.info.sitesRoot}/last-light`
     }
     let saved = null
-    try { saved = localStorage.getItem('decks-store') } catch {}
+    let tab = null
+    try { saved = localStorage.getItem('decks-store'); tab = localStorage.getItem('decks-tab') } catch {}
+    showTab(tab === 'decks' ? 'decks' : 'links')
     setStore(state.info.liveReady ? (saved === 'local' ? 'local' : 'live') : 'local')
   })()
 </script>
