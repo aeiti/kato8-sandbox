@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import PlaytestSignupForm from 'kato8studios-site/src/components/PlaytestSignupForm'
 import DiscordSignupForm from 'kato8studios-site/src/components/DiscordSignupForm'
 import { asset } from '../../utils/asset'
-import Shell, { Head } from './Shell'
+import Shell, { Arrow, Head } from './Shell'
 import { ABOUT_PATH, BASE, GAMES, LOOK, gamePath, gameplayFor, n2, storyFor } from './content'
 
 /**
@@ -31,7 +31,7 @@ export default function GamePage() {
           <div className="wrap">
             <p className="kicker"><i className="play" aria-hidden="true"></i>404 · GAME NOT FOUND</p>
             <h1 className="title">NO SAVE<span>FILE</span></h1>
-            <Link className="btn btn-primary" to={BASE}>Back to the studio →</Link>
+            <Link className="btn btn-primary" to={BASE}>Back to the studio <Arrow /></Link>
           </div>
         </section>
       </Shell>
@@ -76,11 +76,11 @@ export default function GamePage() {
           )}
           <div className="ctas">
             {game.kickstarterUrl && (
-              <a className="btn btn-primary" href={game.kickstarterUrl} target="_blank" rel="noopener noreferrer">Back on Kickstarter ↗</a>
+              <a className="btn btn-primary" href={game.kickstarterUrl} target="_blank" rel="noopener noreferrer">Back on Kickstarter <Arrow dir="out" /></a>
             )}
-            <a className={`btn${game.kickstarterUrl ? '' : ' btn-primary'}`} href="#playtest">Join the playtest ↓</a>
+            <a className={`btn${game.kickstarterUrl ? '' : ' btn-primary'}`} href="#playtest">Join the playtest <Arrow dir="down" /></a>
           </div>
-          <p className="scroll-cue mono dim" aria-hidden="true">SCROLL ↓</p>
+          <p className="scroll-cue mono dim" aria-hidden="true">SCROLL <Arrow dir="down" /></p>
         </div>
       </section>
 
@@ -142,14 +142,14 @@ export default function GamePage() {
                 <span className="card-logo"><img src={g.cardLogo.src} alt={g.cardLogo.alt ?? `${g.title} logo`} loading="lazy" /></span>
                 <h3>{g.title}</h3>
                 <p className="muted">{g.tagline}</p>
-                <span className="card-go mono">GAME PAGE →</span>
+                <span className="card-go mono">GAME PAGE <Arrow /></span>
               </Link>
             ))}
             <Link className="card title-card c-studio reveal" to={ABOUT_PATH}>
               <span className="card-logo"><img src={asset("/assets/img/logo-no-mouth.png")} alt="" loading="lazy" /></span>
               <h3>About the studio</h3>
               <p className="muted">Who we are, and why Kato.8.</p>
-              <span className="card-go mono">ABOUT US →</span>
+              <span className="card-go mono">ABOUT US <Arrow /></span>
             </Link>
           </div>
         </div>

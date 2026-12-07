@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { heroContent } from 'kato8studios-site/src/components/Hero'
 import { asset } from '../../utils/asset'
-import Shell, { Head } from './Shell'
+import Shell, { Arrow, Head } from './Shell'
 import { ABOUT_PATH, GAMES, GOFUNDME, GOFUNDME_WIDGET, HOME_SUPPORT, LOOK, gamePath, gameplayFor, n2 } from './content'
 
 /**
@@ -36,7 +36,7 @@ export default function HomePage() {
             <h1 className="title">KATO.8<span>STUDIOS</span></h1>
             <p className="tagline">{heroContent.tagline}</p>
             <p className="mono dim small cover-foot">{GAMES.map((g) => g.title.toUpperCase()).join(' · ')}</p>
-            <p className="scroll-cue mono dim" aria-hidden="true">SCROLL ↓</p>
+            <p className="scroll-cue mono dim" aria-hidden="true">SCROLL <Arrow dir="down" /></p>
           </div>
         </div>
       </section>
@@ -50,7 +50,7 @@ export default function HomePage() {
                 <span className="card-logo"><img src={g.cardLogo.src} alt={g.cardLogo.alt ?? `${g.title} logo`} loading="lazy" /></span>
                 <h3>{g.title}</h3>
                 <p className="muted">{g.tagline}</p>
-                <span className="card-go mono">GAME PAGE →</span>
+                <span className="card-go mono">GAME PAGE <Arrow /></span>
               </Link>
             ))}
           </div>
@@ -75,9 +75,9 @@ export default function HomePage() {
                     <ul className="chips mono">{g.categories.map((c) => <li key={c}>{c}</li>)}</ul>
                   )}
                   <div className="ctas">
-                    <Link className="btn btn-primary" to={gamePath(g.slug)}>Game page →</Link>
+                    <Link className="btn btn-primary" to={gamePath(g.slug)}>Game page <Arrow /></Link>
                     {g.kickstarterUrl && (
-                      <a className="btn" href={g.kickstarterUrl} target="_blank" rel="noopener noreferrer">Back on Kickstarter ↗</a>
+                      <a className="btn" href={g.kickstarterUrl} target="_blank" rel="noopener noreferrer">Back on Kickstarter <Arrow dir="out" /></a>
                     )}
                   </div>
                 </div>
@@ -97,8 +97,8 @@ export default function HomePage() {
             <div>
               <p className="lede reveal">{HOME_SUPPORT}</p>
               <div className="ctas">
-                <a className="btn btn-primary" href={GOFUNDME} target="_blank" rel="noopener noreferrer">Support on GoFundMe ↗</a>
-                <Link className="btn" to={ABOUT_PATH}>About the studio →</Link>
+                <a className="btn btn-primary" href={GOFUNDME} target="_blank" rel="noopener noreferrer">Support on GoFundMe <Arrow dir="out" /></a>
+                <Link className="btn" to={ABOUT_PATH}>About the studio <Arrow /></Link>
               </div>
             </div>
             <iframe className="gofundme reveal" src={GOFUNDME_WIDGET} title="Support Kato.8 Studios on GoFundMe" width="298" height="506" loading="lazy" />

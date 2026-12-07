@@ -5,6 +5,20 @@
    menu, cover key art, logo-led game cards and sections, buttons, chips, the
    GoFundMe block and the social footer. Everything is scoped under .k8-web. */
 
+.k8-web { --gold: #f2a93b; }
+/* The web decks' gold arrow (Last Light's .tri), drawn in CSS because the
+   →, ↗ and ↓ characters turn into emoji on iPhones. As tall as the caps,
+   sitting on the baseline. On a filled button it takes the text colour,
+   since gold on a gold or pink fill would vanish. */
+.k8-web .arw {
+  display: inline-block; flex: none; width: 0; height: 0; margin-left: .55em; vertical-align: .02em;
+  border-style: solid; border-width: .3em 0 .3em .46em; border-color: transparent transparent transparent var(--gold);
+}
+.k8-web .arw-down { transform: rotate(90deg); }
+.k8-web .arw-out { transform: rotate(-45deg); }
+.k8-web .btn-primary .arw { border-left-color: currentColor; }
+.k8-web .scroll-cue .arw { margin-left: .7em; }
+
 .k8-web .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Site menu (links out to the rest of the site) */
