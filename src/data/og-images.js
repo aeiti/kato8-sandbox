@@ -52,4 +52,8 @@ export const ogImages = {
   "/usb-deck": "/assets/og/usb-deck.jpg",
   "/usb-slides": "/assets/og/usb-slides.jpg",
   "/website-rebuild": "/assets/og/website-rebuild.jpg",
+  "/website-rebuild/about-us": "/assets/og/website-rebuild--about-us.jpg",
+  "/website-rebuild/games/big-boss-cleanup": "/assets/og/website-rebuild--games--big-boss-cleanup.jpg",
+  "/website-rebuild/games/last-light": "/assets/og/website-rebuild--games--last-light.jpg",
+  "/website-rebuild/games/universal-serial-blade": "/assets/og/website-rebuild--games--universal-serial-blade.jpg",
 }

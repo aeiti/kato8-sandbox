@@ -203,9 +203,33 @@ export const staticRoutes = {
   },
   '/website-rebuild': {
     title: 'Website rebuild | Kato.8 Sandbox',
-    description: 'The kato8studios.com home page rebuilt in the web-deck style: Kato.8 Studios deck look (pink on ink navy), sticky section nav and progress bar, a site menu, and each game section re-themed in its own colours. Copy comes live from prod.',
+    description: 'The kato8studios.com site rebuilt in the web-deck style, entered from its home page: Kato.8 Studios deck look (pink on ink navy), sticky section nav and progress bar, a site menu, and each game section re-themed in its own colours. Copy comes live from prod.',
     ogTitle: 'Website rebuild — web-deck style',
-    ogDescription: 'The kato8studios.com home page rebuilt in the web-deck style: Kato.8 Studios deck look (pink on ink navy), sticky section nav and progress bar, a site menu, and each game section re-themed in its own colours. Copy comes live from prod.',
+    ogDescription: 'The kato8studios.com site rebuilt in the web-deck style, entered from its home page: Kato.8 Studios deck look (pink on ink navy), sticky section nav and progress bar, a site menu, and each game section re-themed in its own colours. Copy comes live from prod.',
+  },
+  '/website-rebuild/games/universal-serial-blade': {
+    title: 'Universal Serial Blade — website rebuild | Kato.8 Sandbox',
+    description: 'The Universal Serial Blade game page from the website rebuild experiment, in the web-deck style: Upgrade your body. Discover the truth.',
+    ogTitle: 'Universal Serial Blade — website rebuild',
+    ogDescription: 'The Universal Serial Blade game page from the website rebuild experiment, in the web-deck style: Upgrade your body. Discover the truth.',
+  },
+  '/website-rebuild/games/last-light': {
+    title: 'Last Light — website rebuild | Kato.8 Sandbox',
+    description: 'The Last Light game page from the website rebuild experiment, in the web-deck style: Scavenge. Build. Survive the night.',
+    ogTitle: 'Last Light — website rebuild',
+    ogDescription: 'The Last Light game page from the website rebuild experiment, in the web-deck style: Scavenge. Build. Survive the night.',
+  },
+  '/website-rebuild/games/big-boss-cleanup': {
+    title: 'Big Boss Cleanup — website rebuild | Kato.8 Sandbox',
+    description: 'The Big Boss Cleanup game page from the website rebuild experiment, in the web-deck style: Someone has to clean up the heroes\' mess.',
+    ogTitle: 'Big Boss Cleanup — website rebuild',
+    ogDescription: 'The Big Boss Cleanup game page from the website rebuild experiment, in the web-deck style: Someone has to clean up the heroes\' mess.',
+  },
+  '/website-rebuild/about-us': {
+    title: 'About Us — website rebuild | Kato.8 Sandbox',
+    description: 'The About page from the website rebuild experiment, in the web-deck style: the studio, the story behind the name, the documentary, and how to support Kato.8.',
+    ogTitle: 'About Us — website rebuild',
+    ogDescription: 'The About page from the website rebuild experiment, in the web-deck style: the studio, the story behind the name, the documentary, and how to support Kato.8.',
   },
   // ADMIN:SEO-ROUTES — pages created from the dev admin panel insert their
   // entry above this line. Keep it as the last line of staticRoutes.
