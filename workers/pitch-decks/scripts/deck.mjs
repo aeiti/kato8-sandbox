@@ -130,13 +130,14 @@ try {
       const l = await findLink(arg, opts)
       await updateLink(l.code, { disabled: cmd === 'disable' }, opts)
       console.log(`${cmd === 'disable' ? 'Disabled' : 'Enabled'} the link${l.note ? ` for ${l.note}` : ''}.`)
-      console.log('Changes can take up to a minute to reach every Cloudflare location.')
+      console.log('This takes about a minute to reach every Cloudflare location; a deck someone already has open stays open until they reload.')
       break
     }
     case 'remove': {
       const l = await findLink(arg, opts)
       await removeLink(l.code, opts)
       console.log(`Removed the link${l.note ? ` for ${l.note}` : ''}.`)
+      console.log('It stops opening within about a minute everywhere.')
       break
     }
     case 'regenerate': {

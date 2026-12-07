@@ -24,9 +24,12 @@ How the links stay private:
 - Each code is 128 random bits, which is far too many to guess.
 - Nothing links to them, `robots.txt` disallows everything, and every
   response is marked `noindex`.
-- Slides are only served through a working link. Switching a link off stops
-  its slides loading as well as the page, within about five minutes for
-  anyone who already had them open.
+- Slides are only served through a working link. **Switching a link off
+  takes about a minute:** Cloudflare caches each link for 60 seconds (KV's
+  minimum), so it keeps opening until then. The panel shows "Off in 45s"
+  while it spreads; deleting and regenerating behave the same. Someone who
+  already has the deck open keeps reading until they reload, and their
+  browser may keep slides or site files for up to five minutes.
 - A switched-off link, a deleted deck and a link that never existed all show
   the same "not available" page.
 - No log-ins. Anyone who has a link can open it, so treat the link like the
