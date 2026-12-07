@@ -99,16 +99,16 @@ export const decks = [
 
 export const experiments = [
   {
-    path: '/studio-bios',
-    title: 'Studio Bios',
+    path: '/studio-bios-coded',
+    title: 'Studio Bios — coded cards',
     active: true,
-    description: 'Meet-the-team page prototype — each studio member’s bio dealt out as a collector’s card in their own Pokémon, Magic, or Yu-Gi-Oh! frame, grouped by team: Studio, USB, Last Light, and BBCU.',
+    description: 'Meet-the-team page with cards built in code: each studio member’s bio dealt out as a collector’s card drawn in CSS in their own Pokémon, Magic, or Yu-Gi-Oh! frame, grouped by team: Studio, USB, Last Light, and BBCU.',
   },
   {
-    path: '/studio-bios-frames',
-    title: 'Studio Bios — card artwork',
+    path: '/studio-bios-designed',
+    title: 'Studio Bios — designer cards',
     active: true,
-    description: 'Same team page with each member’s finished trading card from the designer; cards flip on click to show their frame’s back.',
+    description: 'Same team page using the designer’s finished card art instead of coded frames; cards flip on click to show their frame’s back.',
   },
   {
     path: '/investors',

@@ -2,12 +2,12 @@ import StudioBioGallery from '../components/StudioBioGallery'
 import '../styles/studio-bios.css'
 
 /**
- * Studio Bios (`/studio-bios`) — each team member's personal bio rendered
+ * Studio Bios — coded cards (`/studio-bios-coded`): each team member's personal bio rendered
  * as a collector's card in their own Pokémon, Magic, or Yu-Gi-Oh! frame,
  * grouped by team. Data lives in `src/data/studioBios.js`; the shared
  * Nav/Footer and sandbox frame come from `App.jsx`.
  */
-export default function StudioBiosPage() {
+export default function StudioBiosCodedPage() {
   return (
     <section className="sb-page">
       <div className="sb-heading">

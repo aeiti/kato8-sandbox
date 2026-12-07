@@ -52,7 +52,9 @@ const ASSETS_DIR = 'public/assets/sandbox'
 // unrelated components or pages.
 const MANAGED_PATHS = [
   DATA_FILE,
-  'src/pages/StudioBiosPage.jsx',
+  'src/pages/StudioBiosCodedPage.jsx',
+  'src/pages/StudioBiosDesignedPage.jsx',
+  'src/components/DesignedBioCard.jsx',
   'src/styles/studio-bios.css',
   'src/components/BioCardArt.jsx',
   'src/components/PokemonBioCard.jsx',

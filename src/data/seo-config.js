@@ -129,19 +129,19 @@ export const staticRoutes = {
     ogDescription:
       'Preview of the crowdfunding games landing page and its per-game detail pages.',
   },
-  '/studio-bios': {
-    title: 'Studio Bios | Kato.8 Sandbox',
+  '/studio-bios-coded': {
+    title: 'Studio Bios (Coded Cards) | Kato.8 Sandbox',
     description:
-      'Meet-the-team page prototype: each studio member’s bio rendered as a collector’s card, each in their own Pokémon, Magic, or Yu-Gi-Oh! frame, grouped by team.',
-    ogTitle: 'Studio Bios — collector cards',
+      'Meet-the-team page prototype: each studio member’s bio rendered as a collector’s card drawn in code, each in their own Pokémon, Magic, or Yu-Gi-Oh! frame, grouped by team.',
+    ogTitle: 'Studio Bios — coded cards',
     ogDescription:
       'The Kato.8 team as collector cards — Studio, USB, Last Light, and BBCU, each member in their own Pokémon, Magic, or Yu-Gi-Oh! frame.',
   },
-  '/studio-bios-frames': {
-    title: 'Studio Bios (Card Art) | Kato.8 Sandbox',
+  '/studio-bios-designed': {
+    title: 'Studio Bios (Designer Cards) | Kato.8 Sandbox',
     description:
       'Meet-the-team page prototype using the studio’s finished trading-card artwork: each member’s photo in their Pokémon, Magic, or Yu-Gi-Oh! frame, grouped by team, with cards that flip to show their backs.',
-    ogTitle: 'Studio Bios — card artwork',
+    ogTitle: 'Studio Bios — designer cards',
     ogDescription:
       'The Kato.8 team on the studio’s own trading-card frames — Studio, USB, Last Light, and BBCU. Click a card to flip it.',
   },
