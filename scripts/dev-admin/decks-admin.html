@@ -100,7 +100,7 @@
     .inline input[type=text] { width: auto; flex: 1; min-width: 180px; }
     .sub { padding: 10px 12px; background: #fff8fa; border-bottom: 1px solid var(--line); }
 
-    .link { display: grid; grid-template-columns: minmax(140px, 1fr) 54px 84px 64px minmax(0, 2fr) auto; gap: 10px; align-items: center; padding: 9px 12px; font-size: 13px; }
+    .link { display: grid; grid-template-columns: minmax(140px, 1fr) 80px 84px 64px minmax(0, 2fr) auto; gap: 10px; align-items: center; padding: 9px 12px; font-size: 13px; }
     .link + .link, .editrow + .link { border-top: 1px solid var(--line); }
     .link.off { background: #fbfbfc; }
     .link.off .note, .link.off .url { opacity: 0.55; }
@@ -111,6 +111,7 @@
     .pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-align: center; }
     .pill.on { background: #e3f4ec; color: var(--green); }
     .pill.off { background: #eee; color: var(--muted); }
+    .pill.wait { background: #fff4dc; color: #8a5a00; white-space: nowrap; cursor: help; }
     .date { color: var(--muted); font-size: 12px; }
     .gaid { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
     .url { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -212,7 +213,7 @@
     t.textContent = msg
     t.className = 'toast show' + (err ? ' err' : '')
     clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => (t.className = 'toast'), err ? 6000 : 2500)
+    toastTimer = setTimeout(() => (t.className = 'toast'), err ? 6000 : Math.max(2500, msg.length * 50))
   }
 
   const storeQuery = (path) => `/__decks/api${path}${path.includes('?') ? '&' : '?'}store=${state.store}`
@@ -486,10 +487,47 @@
     )
   }
 
+  // Cloudflare caches each link for up to a minute, so turning one off (or
+  // on) takes that long to reach everyone. The pill counts it down; kept in
+  // sessionStorage so a reload doesn't lose it.
+  const SPREAD_MS = 60_000
+  const PENDING_KEY = 'decks-admin:pending'
+  const pending = new Map(Object.entries(JSON.parse(sessionStorage.getItem(PENDING_KEY) || '{}')))
+  function markPending(code, disabled) {
+    pending.set(code, { until: Date.now() + SPREAD_MS, disabled })
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify(Object.fromEntries(pending)))
+  }
+  function statusPill(l) {
+    const p = pending.get(l.code)
+    const pill = el('span', { class: 'pill ' + (l.disabled ? 'off' : 'on'), text: l.disabled ? 'Off' : 'On' })
+    if (p && p.disabled === Boolean(l.disabled) && p.until > Date.now()) {
+      pill.dataset.until = p.until
+      pill.dataset.state = l.disabled ? 'Off' : 'On'
+      pill.title = l.disabled
+        ? 'Cloudflare caches links for up to a minute, so the link may still open for a little longer. Anyone who already has the deck open keeps it until they reload.'
+        : 'Cloudflare caches links for up to a minute, so the link may still show \u201cnot available\u201d for a little longer.'
+      tickPill(pill)
+    }
+    return pill
+  }
+  function tickPill(pill) {
+    const left = Math.ceil((Number(pill.dataset.until) - Date.now()) / 1000)
+    if (left > 0) {
+      pill.className = 'pill wait'
+      pill.textContent = `${pill.dataset.state} in ${left}s`
+    } else {
+      pill.className = 'pill ' + pill.dataset.state.toLowerCase()
+      pill.textContent = pill.dataset.state
+      pill.removeAttribute('title')
+      delete pill.dataset.until
+    }
+  }
+  setInterval(() => document.querySelectorAll('.pill[data-until]').forEach(tickPill), 1000)
+
   function renderLink(l, deckLabel) {
     const row = el('div', { class: 'link' + (l.disabled ? ' off' : '') },
       el('span', { class: 'note' + (l.note ? '' : ' none'), text: (l.note || 'no note') + (deckLabel ? ` · ${deckLabel}` : ''), title: deckLabel ? `${l.note || 'no note'} · ${deckLabel}` : l.note || '' }),
-      el('span', { class: 'pill ' + (l.disabled ? 'off' : 'on'), text: l.disabled ? 'Off' : 'On' }),
+      statusPill(l),
       el('span', { class: 'date', text: day(l.created) }),
       // The id this link's events carry in Google Analytics (link_id).
       el('span', { class: 'gaid', text: `GA ${l.code.slice(0, 6)}`, title: 'This link\u2019s link_id in Google Analytics' }),
@@ -525,7 +563,10 @@
     btn.disabled = true
     try {
       await api('PATCH', `/links/${l.code}`, { disabled: !l.disabled })
-      toast(l.disabled ? 'Link turned on' : 'Link turned off (takes up to a minute everywhere)')
+      markPending(l.code, !l.disabled)
+      toast(l.disabled
+        ? 'Link turned on. It starts working everywhere within a minute.'
+        : 'Link turned off. It stops opening everywhere within a minute; a deck someone already has open stays open until they reload.')
       await load()
     } catch (err) { toast(err.message, true); btn.disabled = false }
   }
@@ -541,7 +582,7 @@
     try {
       const link = await api('POST', `/links/${l.code}/regenerate`)
       await load()
-      copy(link.url, 'New link created and copied. The old one no longer works.')
+      copy(link.url, 'New link created and copied. The old one stops working within a minute.')
     } catch (err) { toast(err.message, true); btn.disabled = false }
   }
 
@@ -551,7 +592,7 @@
     btn.disabled = true
     try {
       await api('DELETE', `/links/${l.code}`)
-      toast('Link deleted')
+      toast('Link deleted. It stops opening everywhere within a minute.')
       await load()
     } catch (err) { toast(err.message, true); btn.disabled = false }
   }
