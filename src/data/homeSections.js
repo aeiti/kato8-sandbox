@@ -99,12 +99,6 @@ export const decks = [
 
 export const experiments = [
   {
-    path: '/studio-bios-coded',
-    title: 'Studio Bios — coded cards',
-    active: true,
-    description: 'Meet-the-team page with cards built in code: each studio member’s bio dealt out as a collector’s card drawn in CSS in their own Pokémon, Magic, or Yu-Gi-Oh! frame, grouped by team: Studio, USB, Last Light, and BBCU.',
-  },
-  {
     path: '/studio-bios-designed',
     title: 'Studio Bios — designer cards',
     active: true,
@@ -115,6 +109,12 @@ export const experiments = [
     title: 'Investors page',
     active: true,
     description: 'Prototype investor / publisher page: a dark-cobalt hero carrying the nav’s pink→peach wave, highlight cards, a strip of the three studio games, and a contact form for investors and publishers. Adds an "Investors" tab to the top nav (vendored SandboxNav). Not yet on external-site main.',
+  },
+  {
+    path: '/studio-bios-coded',
+    title: 'Studio Bios — coded cards',
+    active: false,
+    description: 'Meet-the-team page with cards built in code: each studio member’s bio dealt out as a collector’s card drawn in CSS in their own Pokémon, Magic, or Yu-Gi-Oh! frame, grouped by team: Studio, USB, Last Light, and BBCU.',
   },
   {
     path: '/kickstarter-button-v2',
