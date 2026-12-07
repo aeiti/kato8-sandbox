@@ -29,8 +29,11 @@
 .k8-web .site-links[hidden] { display: none; }
 .k8-web .site-links .label { color: var(--dim); }
 .k8-web .site-links li a { display: block; padding: 9px 0; border-bottom: 1px solid var(--line); text-decoration: none; font-weight: 600; }
-.k8-web .site-links li:last-child a { border-bottom: 0; color: var(--pink); }
+.k8-web .site-links li:last-child a { border-bottom: 0; }
+.k8-web .site-links li.out a { color: var(--pink); }
 .k8-web .site-links li a:hover { color: var(--pink); }
+.k8-web .site-links a[aria-current="page"] { color: var(--accent); }
+.k8-web .site-links a[aria-current="page"]::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 10px; vertical-align: .15em; background: var(--accent); }
 
 /* Cover: key art behind, dimmed and masked */
 .k8-web .cover { isolation: isolate; }
@@ -82,6 +85,75 @@
 .k8-web .socials a:hover { border-color: var(--pink); }
 .k8-web .socials img { width: 18px; height: 18px; }
 
+/* Multi-page: the page wrapper carries the theme. Game pages put a game
+   theme (t-usb / t-ll / t-bbcu) on it, so the chrome follows its palette. */
+.k8-web .page { min-height: 100vh; background: var(--bg); }
+.k8-web .page.t-usb { --panel: #181330; }
+.k8-web .page.t-ll { --panel: #181513; }
+.k8-web .page.t-bbcu { --panel: #17131f; }
+.k8-web .topbar { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+.k8-web .page[class*="t-"] .topbar::before { background: var(--accent); }
+.k8-web .page[class*="t-"] .sections a.active { background: var(--accent); }
+.k8-web .page[class*="t-"] .where span, .k8-web .page[class*="t-"] .progress span { color: var(--hi); }
+.k8-web .page[class*="t-"] .progress span { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.k8-web .page[class*="t-"] .site-links { border-color: var(--accent); }
+.k8-web .page[class*="t-"] .site-toggle:hover, .k8-web .page[class*="t-"] .site-menu.open .site-toggle { border-color: var(--accent); color: var(--accent); }
+
+/* Game page hero */
+.k8-web .game-cover .wrap { width: 100%; }
+.k8-web .game-cover .cover-art { opacity: .38; }
+.k8-web .game-cover .game-bar { margin-bottom: 56px; }
+.k8-web .game-hero-title { margin: 0 0 28px; }
+.k8-web .game-hero-logo { width: auto; max-width: min(100%, 560px); max-height: 240px; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .6)); }
+.k8-web .game-cover .tagline { max-width: 32ch; }
+.k8-web .chips li.soon { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+.k8-web .game-copy.one { columns: 1; max-width: 70ch; font-size: clamp(17px, 1.4vw, 19px); }
+.k8-web .story-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 48px; align-items: start; }
+.k8-web .story-grid .art img { aspect-ratio: auto; }
+/* Last Light's story art is small pixel art: keep it crisp when scaled up. */
+.k8-web .page.t-ll .story-grid .art img { image-rendering: pixelated; }
+.k8-web #gameplay h2, .k8-web #story h2 { max-width: 30ch; }
+.k8-web .c-studio { --c: var(--pink); }
+
+/* Sign-up forms: prod's PlaytestSignupForm / DiscordSignupForm, restyled */
+.k8-web .forms { align-items: stretch; }
+.k8-web .panel-accent { border: 2px solid var(--accent); }
+.k8-web .signup-form { max-width: none; padding: 0; align-items: stretch; gap: 12px; }
+.k8-web .signup-form__heading { text-align: left; font: 400 clamp(24px, 2.4vw, 32px)/1.05 var(--display); text-transform: uppercase; color: var(--text); }
+.k8-web .signup-form__description { text-align: left; font-family: var(--body); color: var(--muted); }
+.k8-web .signup-form__label, .k8-web .signup-form__checkbox { font: 700 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--hi); }
+.k8-web .signup-form__checkbox { text-transform: none; letter-spacing: 0; font: 15px/1.4 var(--body); color: var(--muted); }
+.k8-web .signup-form__required, .k8-web .signup-form__status { color: var(--accent); }
+.k8-web .signup-form__field input, .k8-web .signup-form__field select, .k8-web .signup-form__field textarea {
+  border: 1px solid var(--line); border-radius: 0; background: var(--bg); color: var(--text); font: 16px var(--body);
+}
+.k8-web .signup-form__field input:focus, .k8-web .signup-form__field select:focus, .k8-web .signup-form__field textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.k8-web .signup-form__checkbox input[type="checkbox"] { accent-color: var(--accent); }
+.k8-web .signup-form__consent { border-top-color: var(--line); }
+.k8-web .signup-form .button {
+  align-self: flex-start; min-height: 44px; padding: 0 22px; border: 2px solid var(--accent); border-radius: 0; box-shadow: none;
+  background: var(--accent); color: var(--bg); font: 700 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; transform: none;
+}
+.k8-web .signup-form .button:hover { background: transparent; color: var(--accent); }
+.k8-web .signup-form__success { font-family: var(--body); color: var(--text); text-align: left; }
+
+/* About page */
+.k8-web .about-cover .cover-logo { max-width: 340px; filter: drop-shadow(0 20px 50px rgba(229, 119, 143, .25)); }
+.k8-web .about-cover .tagline { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.55; max-width: 60ch; }
+.k8-web .why-grid { align-items: center; }
+.k8-web .why-grid .lede { max-width: 60ch; }
+.k8-web .art.dog { border-color: var(--pink); }
+.k8-web .why-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); }
+.k8-web .art.dog img { aspect-ratio: 4 / 5; object-fit: cover; object-position: center 30%; }
+.k8-web .art.dog figcaption { padding: 10px 12px; }
+.k8-web .video { position: relative; aspect-ratio: 16 / 9; border: 3px solid var(--pink); background: #000; }
+.k8-web .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* Footer site links */
+.k8-web .foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; margin-bottom: 6px; }
+.k8-web .foot-links a, .k8-web .foot a { text-decoration: none; }
+.k8-web .foot-links a:hover { color: var(--accent); }
+
 @media (prefers-reduced-motion: reduce) {
 .k8-web .burger, .k8-web .burger::before, .k8-web .burger::after, .k8-web .btn { transition: none; }
 }
@@ -89,6 +161,8 @@
 @media (max-width: 1000px) {
 .k8-web .support-grid { grid-template-columns: 1fr; }
 .k8-web .cols-3.cards { grid-template-columns: minmax(0, 1fr); }
+.k8-web .story-grid { grid-template-columns: minmax(0, 1fr); }
+.k8-web .why-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
 .k8-web .site-toggle-label { display: none; }
@@ -98,4 +172,7 @@
 .k8-web .game-copy { columns: 1; }
 .k8-web .game-logo { max-height: 110px; }
 .k8-web .card-logo { height: 120px; }
+.k8-web .game-hero-logo { max-height: 150px; }
+.k8-web .game-cover .game-bar { margin-bottom: 32px; }
+.k8-web .about-cover .cover-logo { max-width: 180px; }
 }

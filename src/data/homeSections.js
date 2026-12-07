@@ -102,7 +102,7 @@ export const experiments = [
     path: '/website-rebuild',
     title: 'Website rebuild — web-deck style',
     active: true,
-    description: 'The kato8studios.com home page rebuilt in the web-deck style: Kato.8 Studios deck look (pink on ink navy), sticky section nav and progress bar, a site menu, and each game section re-themed in its own colours. Copy comes live from prod.',
+    description: 'The kato8studios.com site rebuilt in the web-deck style, entered from its home page: Kato.8 Studios deck look (pink on ink navy), sticky section nav and progress bar, a site menu, and each game section re-themed in its own colours. Copy comes live from prod.',
   },
   {
     path: '/studio-bios-coded',
