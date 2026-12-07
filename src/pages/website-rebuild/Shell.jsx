@@ -171,7 +171,7 @@ export function Head({ kicker, children, aside, as: H = 'h2' }) {
   return (
     <header className="frame-head">
       {aside && <p className="frame-top mono">{aside}</p>}
-      <p className="kicker"><i className="play" aria-hidden="true"></i>{kicker}</p>
+      <p className="kicker"><i className="tri" aria-hidden="true"></i>{kicker}</p>
       <H className="reveal">{children}</H>
     </header>
   )
