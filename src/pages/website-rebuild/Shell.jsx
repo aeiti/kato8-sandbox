@@ -133,7 +133,7 @@ export default function Shell({ nav, theme, children }) {
                 <li><Link to={BASE} aria-current={here(BASE)}>Home</Link></li>
                 {GAMES.map((g) => <li key={g.slug}><Link to={gamePath(g.slug)} aria-current={here(gamePath(g.slug))}>{g.title}</Link></li>)}
                 <li><Link to={ABOUT_PATH} aria-current={here(ABOUT_PATH)}>About Us</Link></li>
-                <li className="out"><a href={GOFUNDME} target="_blank" rel="noopener noreferrer">Support on GoFundMe ↗</a></li>
+                <li className="out"><a href={GOFUNDME} target="_blank" rel="noopener noreferrer">Support on GoFundMe <Arrow dir="out" /></a></li>
               </ul>
             </div>
           </div>
@@ -175,4 +175,14 @@ export function Head({ kicker, children, aside, as: H = 'h2' }) {
       <H className="reveal">{children}</H>
     </header>
   )
+}
+
+/**
+ * The web decks' gold arrow (Last Light's `.tri` marker), drawn in CSS so
+ * iPhones don't swap it for an emoji the way they do →, ↗ and ↓.
+ *   dir — 'right' (default, go on), 'down' (further down this page) or
+ *         'out' (leaves the site, in place of ↗).
+ */
+export function Arrow({ dir = 'right' }) {
+  return <i className={`arw arw-${dir}`} aria-hidden="true"></i>
 }

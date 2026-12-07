@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { asset } from '../../utils/asset'
-import Shell, { Head } from './Shell'
+import Shell, { Arrow, Head } from './Shell'
 import { ABOUT, BASE, GOFUNDME, GOFUNDME_WIDGET } from './content'
 
 /**
@@ -28,7 +28,7 @@ export default function AboutPage() {
             <p className="kicker"><i className="play" aria-hidden="true"></i>THE STUDIO</p>
             <h1 className="title">ABOUT<span>US</span></h1>
             <p className="tagline">{ABOUT.about.body}</p>
-            <p className="scroll-cue mono dim" aria-hidden="true">SCROLL ↓</p>
+            <p className="scroll-cue mono dim" aria-hidden="true">SCROLL <Arrow dir="down" /></p>
           </div>
         </div>
       </section>
@@ -76,8 +76,8 @@ export default function AboutPage() {
             <div>
               <p className="lede reveal">{ABOUT.support.body}</p>
               <div className="ctas">
-                <a className="btn btn-primary" href={GOFUNDME} target="_blank" rel="noopener noreferrer">Support on GoFundMe ↗</a>
-                <Link className="btn" to={BASE}>See our games →</Link>
+                <a className="btn btn-primary" href={GOFUNDME} target="_blank" rel="noopener noreferrer">Support on GoFundMe <Arrow dir="out" /></a>
+                <Link className="btn" to={BASE}>See our games <Arrow /></Link>
               </div>
             </div>
             <iframe className="gofundme reveal" src={GOFUNDME_WIDGET} title="Support Kato.8 Studios on GoFundMe" width="298" height="506" loading="lazy" />
