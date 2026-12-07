@@ -51,4 +51,5 @@ export const ogImages = {
   "/studio-bios-designed": "/assets/og/studio-bios-designed.jpg",
   "/usb-deck": "/assets/og/usb-deck.jpg",
   "/usb-slides": "/assets/og/usb-slides.jpg",
+  "/website-rebuild": "/assets/og/website-rebuild.jpg",
 }

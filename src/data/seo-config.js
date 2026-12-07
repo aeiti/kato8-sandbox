@@ -201,6 +201,12 @@ export const staticRoutes = {
     ogTitle: 'Kato.8 Studios web deck — page preview',
     ogDescription: 'The Kato.8 Studios pitch deck rebuilt as one scrolling page: sticky section nav, scroll reveals, deck styling. Design preview; financial figures are placeholders.',
   },
+  '/website-rebuild': {
+    title: 'Website rebuild | Kato.8 Sandbox',
+    description: 'The kato8studios.com home page rebuilt in the web-deck style: Kato.8 Studios deck look (pink on ink navy), sticky section nav and progress bar, a site menu, and each game section re-themed in its own colours. Copy comes live from prod.',
+    ogTitle: 'Website rebuild — web-deck style',
+    ogDescription: 'The kato8studios.com home page rebuilt in the web-deck style: Kato.8 Studios deck look (pink on ink navy), sticky section nav and progress bar, a site menu, and each game section re-themed in its own colours. Copy comes live from prod.',
+  },
   // ADMIN:SEO-ROUTES — pages created from the dev admin panel insert their
   // entry above this line. Keep it as the last line of staticRoutes.
 }

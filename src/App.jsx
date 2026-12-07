@@ -37,6 +37,7 @@ import LastLightDeckPage from './pages/LastLightDeckPage'
 import UsbDeckPage from './pages/UsbDeckPage'
 import BigBossCleanupDeckPage from './pages/BigBossCleanupDeckPage'
 import Kato8StudiosDeckPage from './pages/Kato8StudiosDeckPage'
+import WebsiteRebuildPage from './pages/WebsiteRebuildPage'
 
 export default function App() {
   const location = useLocation()
@@ -49,7 +50,7 @@ export default function App() {
   const bodyClass = isFullWidthPage ? 'body-2' : 'body'
   // Pages that bring their own top bar and footer render without the
   // main-site Nav and Footer (the Last Light web deck is a standalone page).
-  const STANDALONE_ROUTES = ['/last-light-deck', '/last-light-slides', '/usb-slides', '/big-boss-cleanup-slides', '/kato8-studios-slides', '/usb-deck', '/big-boss-cleanup-deck', '/kato8-studios-deck']
+  const STANDALONE_ROUTES = ['/last-light-deck', '/last-light-slides', '/usb-slides', '/big-boss-cleanup-slides', '/kato8-studios-slides', '/usb-deck', '/big-boss-cleanup-deck', '/kato8-studios-deck', '/website-rebuild']
   const isStandalone = STANDALONE_ROUTES.includes(location.pathname.replace(/(.)\/$/, '$1'))
 
   // One <Seo> for the whole app, looked up from seo-config.js by route, so
@@ -92,6 +93,7 @@ export default function App() {
       <Route path="/usb-deck" element={<UsbDeckPage />} />
       <Route path="/big-boss-cleanup-deck" element={<BigBossCleanupDeckPage />} />
       <Route path="/kato8-studios-deck" element={<Kato8StudiosDeckPage />} />
+      <Route path="/website-rebuild" element={<WebsiteRebuildPage />} />
       <Route path="/components" element={<PreviewPage />} />
       <Route path="/components/:name" element={<PreviewPage />} />
     </Routes>
