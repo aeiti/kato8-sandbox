@@ -9,7 +9,7 @@ import YugiohBioCard from './YugiohBioCard'
  * frame — `person.style` picks Pokémon, Magic, or Yu-Gi-Oh! — so the
  * `studioBios` records stay the single source of truth for both the
  * grouping and the look. Pass `card` to deal every person into one card
- * component instead (e.g. `FrameBioCard` on /studio-bios-frames).
+ * component instead (e.g. `DesignedBioCard` on /studio-bios-designed).
  */
 const FRAMES = {
   pokemon: PokemonBioCard,

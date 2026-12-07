@@ -19,8 +19,8 @@ import CrowdfundingGamePage from './pages/CrowdfundingGamePage'
 import OurStoryTimelinePage from './pages/OurStoryTimelinePage'
 import NewsletterOnAboutPage from './pages/NewsletterOnAboutPage'
 import InvestorsPage from './pages/InvestorsPage'
-import StudioBiosPage from './pages/StudioBiosPage'
-import StudioBiosFramesPage from './pages/StudioBiosFramesPage'
+import StudioBiosCodedPage from './pages/StudioBiosCodedPage'
+import StudioBiosDesignedPage from './pages/StudioBiosDesignedPage'
 import ArchivePage from './pages/ArchivePage'
 import ArchiveInvestorsV1Page from './pages/ArchiveInvestorsV1Page'
 import ArchiveHomeUsbBackgroundPage from './pages/ArchiveHomeUsbBackgroundPage'
@@ -73,13 +73,16 @@ export default function App() {
       <Route path="/our-story-timeline" element={<OurStoryTimelinePage />} />
       <Route path="/newsletter-on-about" element={<NewsletterOnAboutPage />} />
       <Route path="/investors" element={<InvestorsPage />} />
-      <Route path="/studio-bios" element={<StudioBiosPage />} />
-      <Route path="/studio-bios-frames" element={<StudioBiosFramesPage />} />
+      <Route path="/studio-bios-coded" element={<StudioBiosCodedPage />} />
+      <Route path="/studio-bios-designed" element={<StudioBiosDesignedPage />} />
       <Route path="/archive" element={<ArchivePage />} />
       <Route path="/archive/investors-v1" element={<ArchiveInvestorsV1Page />} />
       <Route path="/archive/home-usb-background" element={<ArchiveHomeUsbBackgroundPage />} />
       {/* Old address from before the archive existed. */}
       <Route path="/home-usb-background" element={<Navigate to="/archive/home-usb-background" replace />} />
+      {/* Old Studio Bios addresses, before the coded/designed split was named. */}
+      <Route path="/studio-bios" element={<Navigate to="/studio-bios-coded" replace />} />
+      <Route path="/studio-bios-frames" element={<Navigate to="/studio-bios-designed" replace />} />
       {/* ADMIN:PAGE-ROUTES — admin-scaffolded page routes insert below this line */}
       <Route path="/last-light-slides" element={<LastLightSlidesPage />} />
       <Route path="/usb-slides" element={<UsbSlidesPage />} />

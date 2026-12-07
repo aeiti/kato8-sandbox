@@ -25,7 +25,7 @@ const ART_WINDOWS = {
   yugioh: { left: '12.27%', top: '23.24%', width: '74.93%', height: '49.43%' },
 }
 
-export default function FrameBioCard({ person }) {
+export default function DesignedBioCard({ person }) {
   const [flipped, setFlipped] = useState(false)
   const style = ART_WINDOWS[person.style] ? person.style : 'pokemon'
   const color = person.color || 'dark-blue'

@@ -1,5 +1,5 @@
 /**
- * Styles for the Studio Bios page (`/studio-bios`) and its three
+ * Styles for the Studio Bios pages (`/studio-bios-coded`, `/studio-bios-designed`) and its three
  * collector-card frames (Pokémon, Magic, Yu-Gi-Oh!). All selectors are
  * namespaced `sb-` so they don't collide with the rest of the sandbox.
  *
@@ -652,7 +652,7 @@
   border-top: 0;
 }
 
-/* ---------- Card-artwork frames (FrameBioCard) ---------- */
+/* ---------- Card-artwork frames (DesignedBioCard) ---------- */
 
 /* The studio's finished card images, with the photo laid over the art
    window and a 3D flip to the back. Faces share one grid cell. */

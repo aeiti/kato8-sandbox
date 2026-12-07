@@ -1,6 +1,6 @@
 /**
  * Single source of truth for the studio's personal bios, rendered as
- * collector's cards on `/studio-bios` (see `StudioBiosPage`). Each person
+ * collector's cards on `/studio-bios-coded` (see `StudioBiosCodedPage`). Each person
  * is dealt in their own card frame — Pokémon, Magic: The Gathering, or
  * Yu-Gi-Oh! — in their own color, and the page groups them by team.
  *

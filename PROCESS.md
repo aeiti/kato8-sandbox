@@ -107,7 +107,7 @@ a prerendered OG page. Renaming a slug moves the detail page to a new URL.
 
 The **Studio Bios** panel (`/__bios`, its own page rather than a tab)
 edits the team in `src/data/studioBios.js`, which feeds both
-`/studio-bios` (CSS-drawn cards) and `/studio-bios-frames` (the
+`/studio-bios-coded` (CSS-drawn cards) and `/studio-bios-designed` (the
 designer's card images). Each person has a **team** (one of `TEAMS`),
 a card **style** (Pokémon / Magic / Yu-Gi-Oh!) and a **color** (one of
 `CARD_COLORS`); the pages render one section per team, in `TEAMS`

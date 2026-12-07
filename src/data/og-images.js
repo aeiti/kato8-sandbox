@@ -47,8 +47,8 @@ export const ogImages = {
   "/last-light-slides": "/assets/og/last-light-slides.jpg",
   "/newsletter-on-about": "/assets/og/newsletter-on-about.jpg",
   "/our-story-timeline": "/assets/og/our-story-timeline.jpg",
-  "/studio-bios": "/assets/og/studio-bios.jpg",
-  "/studio-bios-frames": "/assets/og/studio-bios-frames.jpg",
+  "/studio-bios-coded": "/assets/og/studio-bios-coded.jpg",
+  "/studio-bios-designed": "/assets/og/studio-bios-designed.jpg",
   "/usb-deck": "/assets/og/usb-deck.jpg",
   "/usb-slides": "/assets/og/usb-slides.jpg",
 }
