@@ -85,6 +85,8 @@
     .created .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .created .url { font-family: var(--mono); font-size: 13px; word-break: break-all; flex: 1; min-width: 0; white-space: normal; color: var(--ink); }
 
+    .group { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 22px 0 10px; }
+    .group:first-child { margin-top: 0; }
     .deck { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 16px; overflow: hidden; }
     .deck__head { display: flex; gap: 14px; padding: 12px; background: #fafafd; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
     .thumb { width: 192px; aspect-ratio: 16 / 9; flex: none; border-radius: 6px; border: 1px solid var(--line); background: #e9e9f0; object-fit: contain; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; overflow: hidden; }
@@ -317,13 +319,24 @@
     const ids = new Set(state.decks.map((d) => d.id))
     const decks = [...state.decks].sort((a, b) => a.title.localeCompare(b.title))
     const out = []
-    for (const deck of decks) {
-      let links = state.links.filter((l) => l.deck === deck.id)
-      if (q && !deck.title.toLowerCase().includes(q)) {
-        links = links.filter((l) => linkMatches(l, q))
-        if (!links.length) continue
+    // Web decks first, then slides, each under its own heading.
+    const groups = [
+      { label: 'Web decks', match: isSite },
+      { label: 'Slides', match: (d) => !isSite(d) },
+    ]
+    for (const group of groups) {
+      const shown = []
+      for (const deck of decks.filter(group.match)) {
+        let links = state.links.filter((l) => l.deck === deck.id)
+        if (q && !deck.title.toLowerCase().includes(q)) {
+          links = links.filter((l) => linkMatches(l, q))
+          if (!links.length) continue
+        }
+        shown.push(renderDeck(deck, links))
       }
-      out.push(renderDeck(deck, links))
+      if (shown.length) {
+        out.push(el('h3', { class: 'group', text: `${group.label} (${shown.length})` }), ...shown)
+      }
     }
     let orphans = state.links.filter((l) => !ids.has(l.deck))
     if (q) orphans = orphans.filter((l) => linkMatches(l, q) || String(l.deck).includes(q))
