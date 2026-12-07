@@ -25,7 +25,7 @@ export default function AboutPage() {
         <div className="wrap cover-inner about-cover">
           <img className="cover-logo" src={asset('/assets/img/logo-no-mouth.png')} alt="Kato.8 Studios mascot" width="400" height="445" />
           <div>
-            <p className="kicker"><i className="play" aria-hidden="true"></i>THE STUDIO</p>
+            <p className="kicker"><i className="tri" aria-hidden="true"></i>THE STUDIO</p>
             <h1 className="title">ABOUT<span>US</span></h1>
             <p className="tagline">{ABOUT.about.body}</p>
             <p className="scroll-cue mono dim" aria-hidden="true">SCROLL <Arrow dir="down" /></p>

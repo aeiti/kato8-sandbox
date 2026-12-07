@@ -32,7 +32,7 @@ export default function HomePage() {
         <div className="wrap cover-inner">
           <img className="cover-logo" src={asset(`${DECK}/kato8-logo.webp`)} alt="Kato.8 Studios logo: a pink octopus in a blue circle" width="640" height="663" />
           <div>
-            <p className="kicker"><i className="play" aria-hidden="true"></i>INDIE GAME STUDIO · CALIFORNIA</p>
+            <p className="kicker"><i className="tri" aria-hidden="true"></i>INDIE GAME STUDIO · CALIFORNIA</p>
             <h1 className="title">KATO.8<span>STUDIOS</span></h1>
             <p className="tagline">{heroContent.tagline}</p>
             <p className="mono dim small cover-foot">{GAMES.map((g) => g.title.toUpperCase()).join(' · ')}</p>

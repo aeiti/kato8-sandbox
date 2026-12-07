@@ -29,7 +29,7 @@ export default function GamePage() {
       <Shell nav={[]}>
         <section id="cover" className="cover" data-n="01" data-label="Not found">
           <div className="wrap">
-            <p className="kicker"><i className="play" aria-hidden="true"></i>404 · GAME NOT FOUND</p>
+            <p className="kicker"><i className="tri" aria-hidden="true"></i>404 · GAME NOT FOUND</p>
             <h1 className="title">NO SAVE<span>FILE</span></h1>
             <Link className="btn btn-primary" to={BASE}>Back to the studio <Arrow /></Link>
           </div>
