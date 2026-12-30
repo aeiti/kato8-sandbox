@@ -325,3 +325,201 @@ test('deck summaries fit KV metadata and drop the file list', () => {
   assert.ok(Buffer.byteLength(JSON.stringify(s)) < 1000)
   assert.deepEqual(deckSummary(DECK), { ...DECK, kind: 'slides', updated: undefined, source: undefined })
 })
+
+// ── Passphrases (src/gate.js wired into the Worker) ──────────────────────
+
+const PASS = 'K7F2-9QXM-3BVT'
+
+/** A request with a Cookie header, and optionally a form body. */
+const fetchWith = (path, e, { cookie, form, method = 'GET', origin } = {}) => {
+  const headers = {}
+  if (cookie) headers.Cookie = cookie
+  if (origin) headers.Origin = origin
+  const body = form === undefined ? undefined : new URLSearchParams(form)
+  return worker.fetch(new Request(`https://decks.test${path}`, { method, headers, body }), e)
+}
+
+/** The `k8d=…` pair out of a Set-Cookie header, ready to send back. */
+const cookieFrom = (res) => res.headers.get('Set-Cookie').split(';')[0]
+
+const lockedEnv = (over = {}) => env({ links: { [CODE]: { deck: DECK.id, pass: PASS, note: 'Jane' } }, ...over })
+
+const unlock = async (code, e, pass = PASS) =>
+  fetchWith(`/d/${code}/__unlock`, e, { method: 'POST', form: { pass }, origin: 'https://decks.test' })
+
+test('a link with a passphrase asks for it instead of showing the deck', async () => {
+  const res = await get(`/d/${CODE}`, lockedEnv())
+  assert.equal(res.status, 200)
+  const body = await res.text()
+  assert.ok(body.includes(`action="/d/${CODE}/__unlock"`))
+  assert.ok(body.includes('name="pass"'))
+  assert.ok(!body.includes('id="viewer"'))
+  // The form may post back; nothing else on the Worker may.
+  assert.match(res.headers.get('Content-Security-Policy'), /form-action 'self'/)
+  assert.equal(res.headers.get('Cache-Control'), 'private, no-store')
+})
+
+test('the passphrase form gives away nothing about the deck or the link', async () => {
+  const body = await (await get(`/d/${CODE}`, lockedEnv())).text()
+  // Not the deck's title, not the note, not the slide count.
+  assert.ok(!body.includes('Last Light'))
+  assert.ok(!body.includes('Jane'))
+  assert.ok(!body.includes('last-light'))
+})
+
+test("a locked link's slides 404 until the passphrase is entered", async () => {
+  for (const path of ['1.jpg', '2.jpg', '3.jpg']) {
+    assert.equal((await get(`/d/${CODE}/${path}`, lockedEnv())).status, 404, path)
+  }
+})
+
+test('the right passphrase sets a cookie and redirects to the deck', async () => {
+  const res = await unlock(CODE, lockedEnv())
+  assert.equal(res.status, 303)
+  assert.equal(res.headers.get('Location'), `/d/${CODE}`)
+  assert.match(res.headers.get('Set-Cookie'), new RegExp(`^k8d=[^;]+; Path=/d/${CODE};`))
+  assert.match(res.headers.get('Set-Cookie'), /HttpOnly/)
+})
+
+test('the cookie then opens the viewer and its slides', async () => {
+  const e = lockedEnv()
+  const cookie = cookieFrom(await unlock(CODE, e))
+
+  const viewer = await fetchWith(`/d/${CODE}`, e, { cookie })
+  assert.equal(viewer.status, 200)
+  assert.ok((await viewer.text()).includes('<h1>Last Light</h1>'))
+
+  const slide = await fetchWith(`/d/${CODE}/1.jpg`, e, { cookie })
+  assert.equal(slide.status, 200)
+  assert.equal(slide.headers.get('Content-Type'), 'image/jpeg')
+})
+
+test('a cookie for one link does not open another', async () => {
+  const other = 'Zx9Yw8Vu7Ts6Rq5Po4Nm3L'
+  const e = env({ links: { [CODE]: { deck: DECK.id, pass: PASS }, [other]: { deck: DECK.id, pass: 'ABCD-EFGH-JKMN' } } })
+  const cookie = cookieFrom(await unlock(CODE, e))
+  const res = await fetchWith(`/d/${other}`, e, { cookie })
+  assert.equal(res.status, 200)
+  assert.ok((await res.text()).includes('name="pass"'))
+})
+
+test('a wrong passphrase shows the form again, and opens nothing', async () => {
+  const e = lockedEnv()
+  const res = await unlock(CODE, e, 'wrong')
+  assert.equal(res.status, 401)
+  const body = await res.text()
+  // escapeHtml() turns the apostrophe into an entity on the way out.
+  assert.ok(body.includes('match'))
+  assert.ok(body.includes('Check it and try again'))
+  assert.ok(!body.includes('id="viewer"'))
+  // Any cookie it was sent with is cleared rather than left to be retried.
+  assert.match(res.headers.get('Set-Cookie'), /Max-Age=0/)
+})
+
+test('an empty or missing passphrase is refused', async () => {
+  const e = lockedEnv()
+  assert.equal((await unlock(CODE, e, '')).status, 401)
+  const bare = await fetchWith(`/d/${CODE}/__unlock`, e, { method: 'POST', origin: 'https://decks.test' })
+  assert.equal(bare.status, 401)
+})
+
+test('a passphrase typed loosely still opens the deck', async () => {
+  const e = lockedEnv()
+  const res = await unlock(CODE, e, ' k7f2 9qxm 3bvt ')
+  assert.equal(res.status, 303)
+})
+
+test('unlocking is refused from another site, and for a link that does not exist', async () => {
+  const e = lockedEnv()
+  const cross = await fetchWith(`/d/${CODE}/__unlock`, e, {
+    method: 'POST', form: { pass: PASS }, origin: 'https://evil.test',
+  })
+  assert.equal(cross.status, 404)
+  assert.equal((await unlock('nosuchlinkcodeatall00', e)).status, 404)
+  assert.equal((await unlock(CODE, env({ links: {} }))).status, 404)
+})
+
+test('a switched-off link stays off even with the right passphrase', async () => {
+  const e = env({ links: { [CODE]: { deck: DECK.id, pass: PASS, disabled: true } } })
+  assert.equal((await unlock(CODE, e)).status, 404)
+  assert.equal((await get(`/d/${CODE}`, e)).status, 404)
+})
+
+test('the unlock path is a POST only, and is not read as a deck file', async () => {
+  const e = lockedEnv()
+  const res = await get(`/d/${CODE}/__unlock`, e)
+  assert.equal(res.status, 404)
+  assert.ok(!(await res.text()).includes('name="pass"'))
+})
+
+test('a link with no passphrase still opens straight away', async () => {
+  // Links made before passphrases existed, and ones made without.
+  for (const link of [{ deck: DECK.id }, { deck: DECK.id, pass: '' }]) {
+    const e = env({ links: { [CODE]: link } })
+    assert.equal((await get(`/d/${CODE}`, e)).status, 200)
+    assert.equal((await get(`/d/${CODE}/1.jpg`, e)).status, 200)
+    // Posting to unlock just sends them to the deck.
+    const res = await unlock(CODE, e)
+    assert.equal(res.status, 303)
+    assert.equal(res.headers.get('Set-Cookie'), null)
+  }
+})
+
+test('a locked website deck asks on its pages and 404s its files', async () => {
+  const e = siteEnv({ links: { [SITE_CODE]: { deck: SITE.id, pass: PASS } } })
+  for (const path of ['', '/', '/index.html']) {
+    const res = await fetchWith(`/d/${SITE_CODE}${path}`, e)
+    assert.equal(res.status, 200, path)
+    assert.ok((await res.text()).includes('name="pass"'), path)
+  }
+  for (const path of ['style.css', 'script.js', 'assets/img.png']) {
+    assert.equal((await get(`/d/${SITE_CODE}/${path}`, e)).status, 404, path)
+  }
+})
+
+test('a locked website deck opens fully once unlocked', async () => {
+  const e = siteEnv({ links: { [SITE_CODE]: { deck: SITE.id, pass: PASS } } })
+  const res = await unlock(SITE_CODE, e)
+  assert.equal(res.status, 303)
+  // A website needs the trailing slash for its relative URLs.
+  assert.equal(res.headers.get('Location'), `/d/${SITE_CODE}/`)
+  const cookie = cookieFrom(res)
+
+  const page = await fetchWith(`/d/${SITE_CODE}/`, e, { cookie })
+  assert.equal(page.status, 200)
+  assert.ok((await page.text()).includes('<title>Site</title>'))
+  assert.equal((await fetchWith(`/d/${SITE_CODE}/style.css`, e, { cookie })).status, 200)
+})
+
+test('analytics events only reach GA once the link is unlocked', async () => {
+  const e = { ...lockedEnv(), GA_MEASUREMENT_ID: 'G-TEST123', GA_API_SECRET: 'secret' }
+  const sent = []
+  const real = globalThis.fetch
+  globalThis.fetch = async (url) => {
+    sent.push(String(url))
+    return new Response(null, { status: 204 })
+  }
+  try {
+    const beacon = (cookie) =>
+      worker.fetch(
+        new Request(`https://decks.test/e/${CODE}`, {
+          method: 'POST',
+          headers: { Origin: 'https://decks.test', ...(cookie ? { Cookie: cookie } : {}) },
+          body: JSON.stringify({ cid: '1.1700000000', sid: '1700000000', events: [{ name: 'deck_open' }] }),
+        }),
+        e,
+      )
+
+    // Locked: still a 204, so the endpoint gives nothing away, but nothing is
+    // forwarded — otherwise anyone holding the link could stuff the reports.
+    assert.equal((await beacon()).status, 204)
+    assert.deepEqual(sent, [])
+
+    const cookie = cookieFrom(await unlock(CODE, e))
+    assert.equal((await beacon(cookie)).status, 204)
+    assert.equal(sent.length, 1)
+    assert.match(sent[0], /google-analytics\.com\/mp\/collect/)
+  } finally {
+    globalThis.fetch = real
+  }
+})
