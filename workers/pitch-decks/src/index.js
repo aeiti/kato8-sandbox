@@ -18,6 +18,12 @@
  * Nothing about either is in this repo (which is public), so the links and
  * decks can't be found by reading the code.
  *
+ * A link may also carry a passphrase (src/gate.js). Until it's entered the
+ * link shows only a passphrase form, and the deck's own files 404 like any
+ * other unknown path:
+ *
+ *   POST /d/<code>/__unlock   the form; sets a cookie scoped to this link
+ *
  * Unknown, malformed and switched-off links all get the same 404, so a
  * visitor can't tell a switched-off link from one that never existed. Every
  * response is marked noindex, and public/robots.txt disallows everything.
@@ -27,6 +33,16 @@
  */
 
 import { CODE_RE, SITE_ENTRY, contentType, deckKind, fileKey, imageKey, isSitePath, manifestKey } from './deck.js'
+import {
+  MAX_PASS_LENGTH,
+  allowAttempt,
+  clearCookie,
+  isLocked,
+  isUnlocked,
+  passMatches,
+  resetAttempts,
+  unlockCookie,
+} from './gate.js'
 import { MAX_BODY, allow, buildPayload, gaEnabled, parseBeacon, sendToGa } from './analytics.js'
 
 // The analytics script (public/track.js). Added to every deck page: the
@@ -57,6 +73,13 @@ const PAGE_HEADERS = {
   ].join('; '),
 }
 
+// The passphrase form is the one page on the Worker that posts anywhere, so
+// it gets the only policy that permits it.
+const FORM_HEADERS = {
+  ...PAGE_HEADERS,
+  'Content-Security-Policy': PAGE_HEADERS['Content-Security-Policy'].replace("form-action 'none'", "form-action 'self'"),
+}
+
 // Website decks are our own hand-built pages, so they get their own (looser)
 // policy: everything from the site itself, plus Google Fonts. Still no inline
 // scripts, no other origins, no framing, no forms.
@@ -75,9 +98,18 @@ const SITE_CSP = [
 
 export default {
   async fetch(request, env, ctx) {
-    const { pathname, origin } = new URL(request.url)
+    const url = new URL(request.url)
+    const { pathname, origin } = url
     const beacon = pathname.match(/^\/e\/([^/]+)$/)
     if (beacon && request.method === 'POST') return collect(request, env, ctx, beacon[1], origin)
+
+    // The passphrase form posts here. Checked before the read-only methods
+    // below, and before isSitePath(), which would read `__unlock` as a file.
+    const unlock = pathname.match(/^\/d\/([^/]+)\/__unlock$/)
+    if (unlock) {
+      if (request.method !== 'POST' || !CODE_RE.test(unlock[1])) return notFound()
+      return submitPass(request, env, unlock[1], origin)
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') return notFound()
 
     // rest: undefined for /d/<code>, '' for /d/<code>/, else the path after it.
@@ -91,8 +123,102 @@ export default {
     const found = await lookup(env, code)
     if (!found) return notFound()
 
+    if (isLocked(found.link) && !(await isUnlocked(request, code, found.link.pass))) {
+      // A page asks for the passphrase. Anything else — a slide, a site's CSS
+      // — gets the ordinary 404, so a locked deck gives nothing away in
+      // pieces to someone who has the link but not the passphrase.
+      return wantsPage(found.deck, rest) ? askForPass(code) : notFound()
+    }
+
     return deckKind(found.deck) === 'site' ? serveSite(env, code, found, rest) : serveSlides(env, code, found, rest)
   },
+}
+
+/**
+ * Where a link lands once it's open: a website deck needs the trailing slash
+ * for its relative URLs, a slides deck doesn't.
+ */
+const landingFor = (code, deck) => (deckKind(deck) === 'site' ? `/d/${code}/` : `/d/${code}`)
+
+/**
+ * Is this request for something a person is looking at (so it should show the
+ * passphrase form) rather than a file the page pulls in?
+ */
+export function wantsPage(deck, rest) {
+  if (rest === undefined || rest === '') return true
+  return contentType(rest).startsWith('text/html')
+}
+
+/**
+ * POST /d/<code>/__unlock: the passphrase form. On success, a cookie scoped
+ * to this link and a redirect to the deck; otherwise the form again, with the
+ * reason. Takes the same 404 as everything else for a link that isn't there.
+ */
+async function submitPass(request, env, code, origin) {
+  // A cross-site form post can only submit a passphrase its author already
+  // knows, but there's no reason to accept one.
+  const from = request.headers.get('Origin')
+  if (from && from !== origin) return notFound()
+  if (Number(request.headers.get('Content-Length') || 0) > 4096) return notFound()
+
+  const found = await lookup(env, code)
+  if (!found) return notFound()
+  // Nothing to unlock: send them to the deck.
+  if (!isLocked(found.link)) return redirectTo(landingFor(code, found.deck))
+  if (!allowAttempt(code)) return askForPass(code, 'too-many', 429)
+
+  const form = await request.formData().catch(() => null)
+  const typed = form?.get('pass')
+  if (typeof typed !== 'string' || !passMatches(typed, found.link.pass)) {
+    logGate(code, found.deck, found.link, 'refused')
+    return askForPass(code, 'wrong', 401)
+  }
+
+  resetAttempts(code)
+  logGate(code, found.deck, found.link, 'unlocked')
+  const secure = new URL(request.url).protocol === 'https:'
+  return redirectTo(landingFor(code, found.deck), await unlockCookie(code, found.link.pass, { secure }))
+}
+
+function redirectTo(location, cookie) {
+  const headers = { ...BASE_HEADERS, Location: location, 'Cache-Control': 'private, no-store' }
+  if (cookie) headers['Set-Cookie'] = cookie
+  return new Response(null, { status: 303, headers })
+}
+
+/**
+ * The passphrase form. Deliberately says nothing about the deck — not its
+ * title, not even that the link is a real one — so a forwarded link on its
+ * own tells the holder nothing.
+ */
+export function askForPass(code, error, status = 200) {
+  const message = {
+    wrong: "That passphrase didn't match. Check it and try again.",
+    'too-many': 'Too many tries. Wait a minute and try again.',
+  }[error]
+  return new Response(
+    page(
+      'Private deck',
+      `<main class="gate">
+        <h1>This deck is shared privately</h1>
+        <p class="lede">Enter the passphrase that came with your link.</p>
+        <form method="post" action="/d/${code}/__unlock">
+          <label for="pass">Passphrase</label>
+          <input id="pass" name="pass" type="password" required maxlength="${MAX_PASS_LENGTH}"
+                 autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus>
+          <button type="submit">View deck</button>
+        </form>
+        ${message ? `<p class="err" role="alert">${escapeHtml(message)}</p>` : ''}
+        <p class="aside">Mislaid the passphrase? Ask your Kato.8 contact.</p>
+      </main>`,
+    ),
+    {
+      status,
+      // Any cookie that got this far is stale or forged; don't leave it to be
+      // sent again on every attempt.
+      headers: { ...FORM_HEADERS, 'Set-Cookie': clearCookie(code) },
+    },
+  )
 }
 
 async function serveSlides(env, code, { deck, link }, rest) {
@@ -174,6 +300,8 @@ async function collect(request, env, ctx, code, origin) {
   if (!beacon) return done()
   const found = await lookup(env, code)
   if (!found || !allow(code)) return done()
+  // Events only count from a browser that got past the passphrase.
+  if (isLocked(found.link) && !(await isUnlocked(request, code, found.link.pass))) return done()
   if (!gaEnabled(env)) return done()
   const payload = buildPayload(beacon, {
     code,
@@ -194,6 +322,11 @@ async function collect(request, env, ctx, code, origin) {
  */
 function logView(code, deck, link) {
   console.log(JSON.stringify({ event: 'view', code: code.slice(0, 6), deck: deck.id, note: link.note }))
+}
+
+/** Passphrase attempts, in the same log as views. */
+function logGate(code, deck, link, event) {
+  console.log(JSON.stringify({ event, code: code.slice(0, 6), deck: deck.id, note: link.note }))
 }
 
 /** The link and its deck, or null if either is missing or the link is off. */
@@ -349,6 +482,27 @@ function page(title, main) {
       font-variant-numeric: tabular-nums;
     }
   }
+
+  .gate { display: grid; place-content: center; text-align: center; padding-top: 6vh; }
+  .gate h1 { font-size: clamp(20px, 2.6vw, 26px); }
+  .gate .lede { opacity: .7; margin: 0 0 22px; }
+  .gate form { display: flex; flex-direction: column; gap: 12px; width: min(100%, 320px); margin: 0 auto; text-align: left; }
+  .gate label { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+  .gate input {
+    font: inherit; font-size: 17px; letter-spacing: .06em; padding: 11px 13px;
+    color: var(--pearl); background: rgba(244, 241, 236, .06);
+    border: 1px solid rgba(244, 241, 236, .25); border-radius: 8px;
+  }
+  .gate input:focus-visible { outline: 2px solid var(--squid-pink); outline-offset: 1px; border-color: transparent; }
+  .gate button {
+    font: inherit; font-size: 16px; padding: 11px 13px; cursor: pointer;
+    color: var(--dark-cobalt); background: var(--squid-pink);
+    border: 0; border-radius: 8px;
+  }
+  .gate button:hover { filter: brightness(1.08); }
+  .gate button:focus-visible { outline: 2px solid var(--pearl); outline-offset: 2px; }
+  .gate .err { color: var(--squid-pink); font-size: 15px; margin: 14px 0 0; }
+  .gate .aside { opacity: .5; font-size: 14px; margin: 26px 0 0; }
 
   .gone { display: grid; place-content: center; text-align: center; }
   .gone p { opacity: .7; }

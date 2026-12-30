@@ -12,7 +12,9 @@
  *           file:<deckId>:<version>:<path>    → one file of a website deck (raw bytes)
  *
  *   DECKS   <code>                             → link (JSON, also the key's metadata)
- *             { deck: <deckId>, note, disabled, created }
+ *             { deck: <deckId>, note, pass, disabled, created }
+ *             `pass` is the link's passphrase (src/gate.js), absent on a link
+ *             that opens without one.
  *
  * A missing `kind` means 'slides' (decks uploaded before website decks
  * existed). KV metadata is capped at 1024 bytes, too small for a site's file
