@@ -56,8 +56,13 @@
  *                                         thumbnail, cached locally and
  *                                         fetched from the store if missing
  *                                         (404 if the deck has none)
- *   POST   /__decks/api/links           → new link { deck, note }
- *   PATCH  /__decks/api/links/<code>    → change { note?, disabled? }
+ *   POST   /__decks/api/links           → new link { deck, note, pass? }
+ *                                         pass: a string chooses the
+ *                                         passphrase, null makes a link that
+ *                                         needs none; omitted generates one
+ *   PATCH  /__decks/api/links/<code>    → change { note?, disabled?, pass? }
+ *                                         pass: string sets, '' generates a
+ *                                         new one, null removes it
  *   DELETE /__decks/api/links/<code>    → delete a link for good
  *   POST   /__decks/api/links/<code>/regenerate → same link, new code (old one stops)
  */
@@ -321,15 +326,18 @@ export function devDecksAdmin() {
             if (code && !CODE_RE.test(code)) return sendJson(res, 400, { error: 'Not a link code.' })
 
             if (!code && req.method === 'POST') {
-              const { deck, note } = await readJsonBody(req)
+              const body = await readJsonBody(req)
+              const { deck, note } = body
               if (!DECK_ID_RE.test(deck ?? '')) return sendJson(res, 400, { error: 'Not a deck id.' })
-              return sendJson(res, 201, await serial(() => kv.addLink({ deck, note }, opts)))
+              // Omitted means "generate one"; addLink's own default.
+              const made = { deck, note, ...('pass' in body ? { pass: body.pass } : {}) }
+              return sendJson(res, 201, await serial(() => kv.addLink(made, opts)))
             }
 
             if (code && req.method === 'PATCH') {
               const body = await readJsonBody(req)
               const changes = {}
-              for (const k of ['note', 'disabled']) if (k in body) changes[k] = body[k]
+              for (const k of ['note', 'disabled', 'pass']) if (k in body) changes[k] = body[k]
               return sendJson(res, 200, await serial(() => kv.updateLink(code, changes, opts)))
             }
 
