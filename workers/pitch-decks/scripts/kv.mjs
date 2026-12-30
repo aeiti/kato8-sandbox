@@ -32,6 +32,7 @@ import {
   manifestKey,
   slugify,
 } from '../src/deck.js'
+import { cleanPass, generatePass } from '../src/gate.js'
 import { convertToSlides } from './convert.mjs'
 
 const run = promisify(execFile)
@@ -392,7 +393,11 @@ export async function ensureThumb({ id, version }, opts) {
 
 // ── Links ────────────────────────────────────────────────────────────────
 
-/** All links, newest first: [{ code, url, deck, note, disabled, created }]. */
+/**
+ * All links, newest first:
+ * [{ code, url, deck, note, pass, disabled, created }]. `pass` is the
+ * link's passphrase, or undefined for a link that opens without one.
+ */
 export async function listLinks(opts) {
   const rows = await listKeys(opts, 'DECKS')
   return rows
@@ -400,23 +405,42 @@ export async function listLinks(opts) {
     .sort((a, b) => String(b.created ?? '').localeCompare(String(a.created ?? '')))
 }
 
-/** A new link to a deck. Each call makes a fresh code. */
-export async function addLink({ deck, note }, opts) {
+/**
+ * A new link to a deck. Each call makes a fresh code, and — unless `pass` is
+ * null — its own passphrase, which the investor needs as well as the link.
+ * Pass a string to choose one instead of generating it.
+ */
+export async function addLink({ deck, note, pass }, opts) {
   await getDeck(deck, opts)
   const code = randomBytes(16).toString('base64url')
-  const link = { deck, note: cleanText(note, 300), disabled: false, created: new Date().toISOString() }
+  const link = {
+    deck,
+    note: cleanText(note, 300),
+    ...(pass === null ? {} : { pass: pass === undefined ? generatePass() : cleanPass(pass) }),
+    disabled: false,
+    created: new Date().toISOString(),
+  }
   await putJson(opts, 'DECKS', code, link)
   return { code, url: linkFor(code, opts), ...link }
 }
 
-/** Change a link's note or on/off state. Keeps its code. */
+/**
+ * Change a link's note, passphrase or on/off state. Keeps its code.
+ *
+ * `pass`: a string sets it, `null` removes it (the link then opens with no
+ * passphrase), `''` generates a new one. Browsers already unlocked with the
+ * old passphrase are locked out as soon as the change spreads, since the
+ * cookie is signed with the passphrase itself (src/gate.js).
+ */
 export async function updateLink(code, changes, opts) {
   if (!CODE_RE.test(code ?? '')) throw new Error('Not a link code.')
   const current = (await listLinks(opts)).find((l) => l.code === code)
   if (!current) throw new Error('No such link.')
+  const pass = 'pass' in changes ? nextPass(changes.pass) : current.pass
   const link = {
     deck: current.deck,
     note: 'note' in changes ? cleanText(changes.note, 300) : current.note,
+    ...(pass ? { pass } : {}),
     disabled: 'disabled' in changes ? Boolean(changes.disabled) : Boolean(current.disabled),
     created: current.created,
   }
@@ -425,7 +449,8 @@ export async function updateLink(code, changes, opts) {
 }
 
 /**
- * Give a link a new code: same deck, note and on/off state, and the old code
+ * Give a link a new code: same deck, note, passphrase and on/off state, and
+ * the old code
  * stops working. For a link that was forwarded or leaked. The new key is
  * written before the old one is deleted, so the investor is never without a
  * working link. KV is eventually consistent: the old code can keep working
@@ -439,6 +464,7 @@ export async function regenerateLink(code, opts) {
   const link = {
     deck: current.deck,
     note: current.note,
+    ...(current.pass ? { pass: current.pass } : {}),
     disabled: Boolean(current.disabled),
     created: current.created,
     regenerated: new Date().toISOString(),
@@ -451,6 +477,13 @@ export async function regenerateLink(code, opts) {
 export async function removeLink(code, opts) {
   if (!CODE_RE.test(code ?? '')) throw new Error('Not a link code.')
   await wrangler(opts, 'DECKS', 'kv', 'key', 'delete', code)
+}
+
+/** What a `pass` change means: set, generate, or remove. */
+function nextPass(value) {
+  if (value === null || value === false) return undefined
+  if (value === '' || value === true) return generatePass()
+  return cleanPass(value)
 }
 
 /** Resolve a full code or unique prefix (for the CLI). */

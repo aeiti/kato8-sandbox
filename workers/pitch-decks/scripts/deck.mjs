@@ -13,11 +13,18 @@
  *   npm run deck -- delete-deck <deck-id> --yes                    + its links
  *
  *   npm run deck -- link <deck-id> [--note "Jane, Acme Ventures"]  new link
+ *   npm run deck -- link <deck-id> --pass "…"   choose the passphrase
+ *   npm run deck -- link <deck-id> --no-pass    a link that needs none
  *   npm run deck -- list                                           list links
+ *   npm run deck -- passphrase <code>           a fresh passphrase
+ *   npm run deck -- passphrase <code> --pass "…" | --no-pass
  *   npm run deck -- disable <code>      (link shows "not available"; reversible)
  *   npm run deck -- enable <code>
  *   npm run deck -- remove <code>       (deletes the link for good)
  *   npm run deck -- regenerate <code>   (new code for the same link; the old one stops)
+ *
+ * A new link comes with its own passphrase; send it to the investor
+ * separately from the link, so a forwarded link alone opens nothing.
  *
  * <code> can be the whole code or a unique prefix (as `list` prints it).
  * Add --local to work against `wrangler dev`'s local store instead of the
@@ -42,9 +49,11 @@ import {
 const args = process.argv.slice(2)
 const opts = { local: takeFlag('--local') }
 const yes = takeFlag('--yes')
+const noPass = takeFlag('--no-pass')
 const title = takeOption('--title')
 const note = takeOption('--note')
 const deckOpt = takeOption('--deck')
+const passOpt = takeOption('--pass')
 const [cmd, arg] = args
 
 function takeFlag(name) {
@@ -68,6 +77,16 @@ function die(msg) {
 }
 
 const day = (iso) => (iso || '').slice(0, 10) || '?'
+
+/**
+ * What --pass / --no-pass asked for: a chosen passphrase, none at all, or
+ * (undefined) whatever the command does by default.
+ */
+function passChoice() {
+  if (noPass && passOpt !== undefined) die('Pass either --pass or --no-pass, not both.')
+  if (noPass) return null
+  return passOpt
+}
 
 try {
   switch (cmd) {
@@ -110,8 +129,20 @@ try {
       break
     }
     case 'link': {
-      const l = await addLink({ deck: arg, note }, opts)
+      const l = await addLink({ deck: arg, note, pass: passChoice() }, opts)
       console.log(l.url)
+      if (l.pass) console.log(`Passphrase: ${l.pass}   (send it separately from the link)`)
+      else console.log('No passphrase: anyone with this link can open the deck.')
+      break
+    }
+    case 'passphrase': {
+      const l = await findLink(arg, opts)
+      const choice = passChoice()
+      const next = await updateLink(l.code, { pass: choice === undefined ? '' : choice }, opts)
+      const who = l.note ? ` for ${l.note}` : ''
+      if (next.pass) console.log(`New passphrase${who}: ${next.pass}`)
+      else console.log(`Removed the passphrase${who}: anyone with the link can now open the deck.`)
+      console.log('This takes about a minute to reach every Cloudflare location, and signs out anyone already reading.')
       break
     }
     case 'list': {
@@ -121,7 +152,8 @@ try {
       if (links.length === 0) console.log('No links yet.')
       for (const l of links) {
         const deck = titles[l.deck] ? `"${titles[l.deck]}"` : `${l.deck} (deck deleted)`
-        console.log(`${l.disabled ? 'OFF' : 'on '}  ${deck}${l.note ? `  for ${l.note}` : ''}\n     ${l.url}\n     created ${day(l.created)}`)
+        const pass = l.pass ? `passphrase ${l.pass}` : 'no passphrase'
+        console.log(`${l.disabled ? 'OFF' : 'on '}  ${deck}${l.note ? `  for ${l.note}` : ''}\n     ${l.url}\n     ${pass}, created ${day(l.created)}`)
       }
       break
     }
@@ -144,11 +176,12 @@ try {
       const l = await findLink(arg, opts)
       const next = await regenerateLink(l.code, opts)
       console.log(`New link${l.note ? ` for ${l.note}` : ''}: ${next.url}`)
+      if (next.pass) console.log(`Passphrase (unchanged): ${next.pass}`)
       console.log('The old link stops working within about a minute everywhere.')
       break
     }
     default:
-      die('Usage: npm run deck -- upload|upload-site|decks|rename|delete-deck|link|list|disable|enable|remove|regenerate …  [--local]\nSee the top of scripts/deck.mjs.')
+      die('Usage: npm run deck -- upload|upload-site|decks|rename|delete-deck|link|list|passphrase|disable|enable|remove|regenerate …  [--local]\nSee the top of scripts/deck.mjs.')
   }
 } catch (err) {
   die(err.message)
