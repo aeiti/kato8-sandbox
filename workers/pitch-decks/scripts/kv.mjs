@@ -291,11 +291,20 @@ export function collectSite(dir) {
  * (id from the title). With `deck`, replaces that deck (website or slides)
  * with this site as a new version: every link to it switches at once.
  */
-export async function uploadSite({ dir, title, deck: deckId, source }, opts, onStep = () => {}) {
+export async function uploadSite({ dir, title, deck: deckId, source, kind }, opts, onStep = () => {}) {
+  if (kind !== undefined && kind !== 'site' && kind !== 'game') {
+    throw new Error(`Unknown kind "${kind}": use site or game.`)
+  }
   onStep('Reading the site folder…')
   const site = collectSite(dir)
   const target = await resolveTarget({ title, deck: deckId }, opts)
   const { id, previous } = target
+  // A new version of an existing game keeps being a game unless told
+  // otherwise: re-uploading a build must not quietly turn it back into a
+  // website and drop the game's Content-Security-Policy with it. Anything
+  // else — a new deck, or a slides deck being replaced by a folder, which the
+  // panel has always allowed — becomes a website, as before.
+  kind = kind ?? (deckKind(previous) === 'game' ? 'game' : 'site')
   const version = Date.now().toString(36)
 
   onStep(`Uploading ${site.files.length} files…`)
@@ -315,7 +324,7 @@ export async function uploadSite({ dir, title, deck: deckId, source }, opts, onS
   const manifest = {
     id,
     title: target.title,
-    kind: 'site',
+    kind,
     entry: SITE_ENTRY,
     fileCount: site.files.length,
     files: site.files.map((f) => f.path),

@@ -595,3 +595,78 @@ test('analytics events only reach GA once the link is unlocked', async () => {
     globalThis.fetch = real
   }
 })
+
+// ── Game previews ────────────────────────────────────────────────────────
+
+const GAME_CODE = 'big-boss-demo'
+const GAME = {
+  id: 'big-boss-demo',
+  title: 'Big Boss demo',
+  kind: 'game',
+  entry: 'index.html',
+  fileCount: 3,
+  files: ['build/game.wasm', 'index.html', 'loader.js'],
+  version: 'g1',
+}
+const GAME_FILES = {
+  [fileKey(GAME.id, GAME.version, 'index.html')]: bytes('<!doctype html><title>Demo</title><script src="loader.js"></script>'),
+  [fileKey(GAME.id, GAME.version, 'loader.js')]: bytes('WebAssembly.instantiateStreaming(fetch("build/game.wasm"))'),
+  [fileKey(GAME.id, GAME.version, 'build/game.wasm')]: new Uint8Array([0x00, 0x61, 0x73, 0x6d]).buffer,
+}
+
+const gameEnv = (over = {}) =>
+  env({
+    links: { [GAME_CODE]: { deck: GAME.id, note: 'Terry' } },
+    decks: [GAME],
+    files: GAME_FILES,
+    ...over,
+  })
+
+test('a game preview is served like a website, file by file', async () => {
+  const e = gameEnv()
+  assert.equal((await get(`/d/${GAME_CODE}`, e)).status, 302)
+  const entry = await get(`/d/${GAME_CODE}/`, e)
+  assert.equal(entry.status, 200)
+  assert.match(entry.headers.get('Content-Type'), /text\/html/)
+  assert.equal((await get(`/d/${GAME_CODE}/loader.js`, e)).status, 200)
+})
+
+test('a game gets the WebAssembly content type, not octet-stream', async () => {
+  // Without exactly application/wasm the browser refuses
+  // WebAssembly.instantiateStreaming, so the game never starts.
+  const res = await get(`/d/${GAME_CODE}/build/game.wasm`, gameEnv())
+  assert.equal(res.status, 200)
+  assert.equal(res.headers.get('Content-Type'), 'application/wasm')
+})
+
+test('a game may compile WebAssembly and start workers; a website may not', async () => {
+  const game = (await get(`/d/${GAME_CODE}/`, gameEnv())).headers.get('Content-Security-Policy')
+  assert.match(game, /script-src [^;]*'wasm-unsafe-eval'/)
+  assert.match(game, /worker-src [^;]*blob:/)
+  // The narrow form only: plain 'unsafe-eval' would also permit eval().
+  assert.ok(!/'unsafe-eval'/.test(game.replace(/'wasm-unsafe-eval'/g, '')), game)
+
+  const site = (await get(`/d/${SITE_CODE}/`, siteEnv())).headers.get('Content-Security-Policy')
+  assert.ok(!site.includes('wasm-unsafe-eval'), site)
+  assert.ok(!site.includes('worker-src'), site)
+})
+
+test('a game is locked by its passphrase exactly as a deck is', async () => {
+  const e = gameEnv({ links: { [GAME_CODE]: { deck: GAME.id, pass: PASS } } })
+  // The page asks; the engine's own files give nothing away.
+  const asked = await get(`/d/${GAME_CODE}/`, e)
+  assert.equal(asked.status, 200) // the form itself; 401 is a wrong attempt
+  assert.match(await asked.text(), /passphrase/i)
+  assert.equal((await get(`/d/${GAME_CODE}/build/game.wasm`, e)).status, 404)
+  assert.equal((await get(`/d/${GAME_CODE}/loader.js`, e)).status, 404)
+
+  assert.equal((await unlock(GAME_CODE, e)).status, 303)
+})
+
+test('a game preview is kept out of search engines and out of frames', async () => {
+  const res = await get(`/d/${GAME_CODE}/`, gameEnv())
+  assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow, noarchive')
+  assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer')
+  // Framing is refused by the CSP rather than by X-Frame-Options.
+  assert.match(res.headers.get('Content-Security-Policy'), /frame-ancestors 'none'/)
+})

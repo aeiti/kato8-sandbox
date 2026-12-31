@@ -8,6 +8,8 @@
  *   npm run deck -- upload <file> --deck last-light                new version
  *   npm run deck -- upload-site <folder> --title "Last Light"      new website deck
  *   npm run deck -- upload-site <folder> --deck last-light         new version as a website
+ *   npm run deck -- upload-game <folder> --title "Big Boss demo"   new HTML game preview
+ *   npm run deck -- upload-game <folder> --deck big-boss-demo      new version of a game
  *   npm run deck -- decks                                          list decks
  *   npm run deck -- rename <deck-id> --title "…"
  *   npm run deck -- delete-deck <deck-id> --yes                    + its links
@@ -101,10 +103,21 @@ try {
       if (!deckOpt) console.log(`Make its link: npm run deck -- link ${d.id}${opts.local ? ' --local' : ''}`)
       break
     }
-    case 'upload-site': {
-      if (!arg) die('Which folder? npm run deck -- upload-site <folder> --title "…"  (or --deck <id>)')
-      const d = await uploadSite({ dir: path.resolve(arg), title, deck: deckOpt }, opts, (s) => console.log(s))
-      console.log(`\n${deckOpt ? 'Updated' : 'Added'} "${d.title}" (website, ${d.fileCount} files). Deck id: ${d.id}`)
+    case 'upload-site':
+    case 'upload-game': {
+      const game = cmd === 'upload-game'
+      const what = game ? 'game' : 'site'
+      if (!arg) die(`Which folder? npm run deck -- upload-${what} <folder> --title "…"  (or --deck <id>)`)
+      // upload-site leaves the kind unset rather than saying 'site', so
+      // re-uploading a game's build with the generic command keeps it a game
+      // instead of quietly dropping it back to a website.
+      const d = await uploadSite(
+        { dir: path.resolve(arg), title, deck: deckOpt, kind: game ? 'game' : undefined },
+        opts,
+        (s) => console.log(s),
+      )
+      const label = d.kind === 'game' ? 'game' : 'website'
+      console.log(`\n${deckOpt ? 'Updated' : 'Added'} "${d.title}" (${label}, ${d.fileCount} files). Deck id: ${d.id}`)
       if (!deckOpt) console.log(`Make its link: npm run deck -- link ${d.id}${opts.local ? ' --local' : ''}`)
       break
     }
@@ -186,7 +199,7 @@ try {
       break
     }
     default:
-      die('Usage: npm run deck -- upload|upload-site|decks|rename|delete-deck|link|list|passphrase|disable|enable|remove|rename-link …  [--local]\nSee the top of scripts/deck.mjs.')
+      die('Usage: npm run deck -- upload|upload-site|upload-game|decks|rename|delete-deck|link|list|passphrase|disable|enable|remove|rename-link …  [--local]\nSee the top of scripts/deck.mjs.')
   }
 } catch (err) {
   die(err.message)

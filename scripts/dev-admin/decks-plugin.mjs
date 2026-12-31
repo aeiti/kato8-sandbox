@@ -307,11 +307,14 @@ export function devDecksAdmin() {
           if (s && req.method === 'POST') {
             const id = s[1]
             if (id && !DECK_ID_RE.test(id)) return sendJson(res, 400, { error: 'Not a deck id.' })
-            const { dir, title } = await readJsonBody(req)
+            const { dir, title, kind } = await readJsonBody(req)
             if (!id && !String(title ?? '').trim()) return sendJson(res, 400, { error: 'A title is required (it\'s shown on the page).' })
+            if (kind !== undefined && kind !== 'site' && kind !== 'game') {
+              return sendJson(res, 400, { error: 'kind must be site or game.' })
+            }
             const real = resolveSiteDir(dir)
             const deck = await serial(() =>
-              kv.uploadSite({ dir: real, title: id ? undefined : title, deck: id, source: tildify(real) }, opts),
+              kv.uploadSite({ dir: real, title: id ? undefined : title, deck: id, source: tildify(real), kind }, opts),
             )
             return sendJson(res, id ? 200 : 201, deck)
           }

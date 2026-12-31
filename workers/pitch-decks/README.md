@@ -181,14 +181,63 @@ last-light/
 - Only a visit to the site's entry page is logged as a view, with the same
   log line as slides decks.
 
-Upload from the panel (**Upload website deck**, with the folder's path, or
-**Upload website version** on any deck) or the terminal (below). A new
+Upload from the panel (**Upload folder deck**, with the folder's path and
+**What's in it** set to Website, or **Upload website version** on any deck)
+or the terminal (below). A new
 version replaces the deck, of either kind, for every link at once. The
 panel only accepts folders inside `~/GitHub/kato8-decks` (set
 `DECK_SITES_ROOT` before `npm run dev` to change that).
 
 Each file is one KV write, so mind the free tier's 1,000 writes a day when
 uploading big sites more than once.
+
+## Game previews
+
+An HTML game preview is a website deck with `kind: 'game'`. Same storage,
+same upload, same `/d/<code>/`, and **the same passphrase gate** — the
+passphrase, the cookie, the attempt limit and the no-index headers are
+identical to a pitch deck's. A game is not less protected than a deck.
+
+It differs in exactly two ways, both of which a game engine cannot run
+without, and both narrower than they could be:
+
+| | Website deck | Game preview |
+|---|---|---|
+| `script-src` | `'self'` | `'self' 'wasm-unsafe-eval'` |
+| `worker-src` | — (inherits `'self'`) | `'self' blob:` |
+
+`'wasm-unsafe-eval'` permits compiling WebAssembly and **nothing else** —
+not `eval()`, not `new Function()`, which the broader `'unsafe-eval'` would
+also allow. `blob:` is for the worker threads engines start, and for the
+textures and audio they hand back to the page. Everything else is as strict
+as a website deck: no other origin, no inline script, no framing, no forms.
+
+Upload it with **What's in it → HTML game preview**, or
+`npm run deck -- upload-game <folder> --title "…"`. A game stays a game
+across re-uploads: `upload-site` and **Upload game version** on an existing
+game both keep the kind rather than dropping it back to a website.
+
+`.wasm` is served as `application/wasm` — exactly that, or the browser
+refuses `WebAssembly.instantiateStreaming` and the game never starts.
+Engine payloads (`.data`, `.unityweb`, `.pck`, `.bin`, `.mem`) and game
+audio (`.mp3`, `.ogg`, `.wav`, `.m4a`) are served correctly too.
+
+**Three things to check against a real build**, which can't be settled in
+advance:
+
+1. **Size.** 25 MB per file (KV's own per-value limit, not ours to raise)
+   and 100 MB per deck. A Unity WebGL `.wasm` is routinely past 25 MB. If
+   a build exceeds it, the files have to move to R2, which is a different
+   storage binding and a real change — worth knowing before the build is
+   final.
+2. **Compression.** A Brotli- or gzip-precompressed export (`.wasm.br`,
+   `.data.gz`) needs a `Content-Encoding` header the uploader doesn't record
+   yet. Export uncompressed, or that grows a column.
+3. **Threads.** A multi-threaded build needs `SharedArrayBuffer`, which
+   needs `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`.
+   They're deliberately not set: COEP `require-corp` also blocks any
+   subresource without CORP headers, so it has to be switched on against a
+   real build rather than guessed at.
 
 ## Analytics
 
