@@ -1,9 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import worker, { renderViewer } from '../src/index.js'
-import { contentType, deckSummary, fileKey, imageKey, isSitePath, manifestKey, slugify } from '../src/deck.js'
+import {
+  MAX_CODE_LENGTH,
+  NEW_CODE_RE,
+  contentType,
+  deckSummary,
+  fileKey,
+  imageKey,
+  isSitePath,
+  manifestKey,
+  slugify,
+} from '../src/deck.js'
 
-const CODE = 'q3Zk8V1nT0bXyR5mW2pLcA'
+// A link's code is a readable name, usually the deck's own id.
+const CODE = 'last-light'
 const DECK = { id: 'last-light', title: 'Last Light', pages: 3, width: 1920, height: 1080, version: 'v1' }
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).buffer
 
@@ -103,12 +114,34 @@ test('every response is noindex; pages are uncached with a strict CSP', async ()
 })
 
 test('malformed codes and other paths 404 without a KV lookup', async () => {
-  for (const path of ['/', '/d/', '/d/short', `/x/${CODE}`, '/d/../../etc', `/d/${CODE}//1.jpg`, `/d/${CODE}/1.jpg/`]) {
+  const tooLong = 'a'.repeat(65)
+  for (const path of ['/', '/d/', '/d/ab', `/d/${tooLong}`, '/d/Last Light', `/x/${CODE}`, '/d/../../etc', `/d/${CODE}//1.jpg`, `/d/${CODE}/1.jpg/`]) {
     const e = env()
     const res = await get(path, e)
     assert.equal(res.status, 404, path)
     assert.deepEqual(e.lookups, [], path)
   }
+})
+
+test('a short readable code is a valid address', async () => {
+  const e = env({ links: { ll: { deck: DECK.id } } })
+  const res = await get('/d/ll', e)
+  assert.equal(res.status, 404, 'two characters is below the minimum')
+  assert.deepEqual(e.lookups, [])
+  const ok = env({ links: { 'l-l': { deck: DECK.id } } })
+  assert.equal((await get('/d/l-l', ok)).status, 200)
+})
+
+test('a code chosen now has to read as a plain name', () => {
+  for (const code of ['last-light', 'demo', 'game-preview-2', 'a1']) {
+    assert.ok(NEW_CODE_RE.test(code), code)
+  }
+  // Shapes that would make an address people can't read out or retype.
+  for (const code of ['Last-Light', 'last_light', 'last--light', '-last', 'last-', 'last light', '']) {
+    assert.ok(!NEW_CODE_RE.test(code), code)
+  }
+  // Long enough for a real name, short enough to say.
+  assert.ok(MAX_CODE_LENGTH >= 20 && MAX_CODE_LENGTH <= 64)
 })
 
 test('a slides deck 404s for any path that isn\'t a slide', async () => {
@@ -148,7 +181,7 @@ test('the phone scroll view lists every slide, lazy-loading all but the first tw
 
 // ── Website decks ────────────────────────────────────────────────────────
 
-const SITE_CODE = 'Zx9Yw8Vu7Ts6Rq5Po4Nm3L'
+const SITE_CODE = 'agent-site'
 const SITE = {
   id: 'agent-site',
   title: 'Agent site',
@@ -282,7 +315,7 @@ test('only the website entry page is logged as a view', async () => {
     console.log = orig
   }
   assert.equal(logged.length, 1)
-  assert.deepEqual(JSON.parse(logged[0]), { event: 'view', code: SITE_CODE.slice(0, 6), deck: SITE.id, note: 'Jane' })
+  assert.deepEqual(JSON.parse(logged[0]), { event: 'view', code: SITE_CODE, deck: SITE.id, note: 'Jane' })
 })
 
 test('slides decks behave the same alongside website decks', async () => {
@@ -359,12 +392,13 @@ test('a link with a passphrase asks for it instead of showing the deck', async (
   assert.equal(res.headers.get('Cache-Control'), 'private, no-store')
 })
 
-test('the passphrase form gives away nothing about the deck or the link', async () => {
+test('the passphrase form gives away nothing about the deck', async () => {
   const body = await (await get(`/d/${CODE}`, lockedEnv())).text()
-  // Not the deck's title, not the note, not the slide count.
+  // Not the deck's title, not the note, not the slide count. The code itself
+  // is in the form's action, but that's the address the visitor already has.
   assert.ok(!body.includes('Last Light'))
   assert.ok(!body.includes('Jane'))
-  assert.ok(!body.includes('last-light'))
+  assert.ok(!body.includes('data-pages'))
 })
 
 test("a locked link's slides 404 until the passphrase is entered", async () => {
@@ -395,7 +429,7 @@ test('the cookie then opens the viewer and its slides', async () => {
 })
 
 test('a cookie for one link does not open another', async () => {
-  const other = 'Zx9Yw8Vu7Ts6Rq5Po4Nm3L'
+  const other = 'phantom-rift'
   const e = env({ links: { [CODE]: { deck: DECK.id, pass: PASS }, [other]: { deck: DECK.id, pass: 'ABCD-EFGH-JKMN' } } })
   const cookie = cookieFrom(await unlock(CODE, e))
   const res = await fetchWith(`/d/${other}`, e, { cookie })

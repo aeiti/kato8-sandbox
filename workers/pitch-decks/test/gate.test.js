@@ -14,7 +14,8 @@ import {
   unlockCookie,
 } from '../src/gate.js'
 
-const CODE = 'q3Zk8V1nT0bXyR5mW2pLcA'
+// Codes are readable names now, so the tests use ones that look like real links.
+const CODE = 'last-light'
 const withCookie = (value) => new Request('https://decks.test/', { headers: { Cookie: value } })
 
 test('a generated passphrase is 12 characters in three readable groups', () => {
@@ -104,7 +105,7 @@ test('Secure is left off over plain HTTP, so wrangler dev works', async () => {
 test("a cookie does not unlock another link, or the same link's new passphrase", async () => {
   const pass = 'K7F2-9QXM-3BVT'
   const value = (await unlockCookie(CODE, pass)).split(';')[0].slice('k8d='.length)
-  const other = 'ZZZk8V1nT0bXyR5mW2pLcA'
+  const other = 'phantom-rift'
   assert.equal(await isUnlocked(withCookie(`k8d=${value}`), other, pass), false)
   assert.equal(await isUnlocked(withCookie(`k8d=${value}`), CODE, 'ROTA-TEDN-EWPA'), false)
 })
