@@ -1,15 +1,14 @@
 /**
  * Per-link passphrases for deck links.
  *
- * A link's code (128 random bits in the URL) says *which* deck to open; its
- * passphrase says *who* may open it. The code alone is a capability — forward
- * the URL and the deck goes with it — so each investor's link also carries a
- * short passphrase, sent to them separately. Links made before passphrases
- * existed, and links deliberately made without one, have no `pass` and open
- * straight away.
+ * A link's code says *which* deck to open; its passphrase says *whether* it
+ * opens. The code is a readable name (/d/last-light) and guessable by
+ * design, so the passphrase carries the whole weight. Links deliberately
+ * made without one have no `pass` and open to anyone — in effect, a public
+ * deck.
  *
  * Unlocking sets a cookie scoped to that one link (`Path=/d/<code>`), so
- * unlocking one investor's link does nothing for anyone else's.
+ * unlocking one link does nothing for any other.
  *
  * **No server-side secret.** The cookie is signed with a key derived from the
  * link's code and its passphrase, both of which the Worker reads from KV on
@@ -17,8 +16,6 @@
  * changing a passphrase invalidates every cookie issued under the old one.
  * Forging a cookie needs the passphrase, and anyone holding that can simply
  * type it in.
- *
- * Both halves have to leak for a deck to leak: the link and the passphrase.
  */
 
 // How long an unlocked browser stays unlocked. Long enough to read a deck
@@ -27,11 +24,27 @@ export const UNLOCK_TTL_SECONDS = 12 * 60 * 60
 
 export const COOKIE_NAME = 'k8d'
 
-// Generated passphrases: 12 characters as XXXX-XXXX-XXXX, from an alphabet
-// with no I, L, O, U, 0 or 1, so nothing is ambiguous read down a phone.
-// 30^12 is about 59 bits, far too many to guess at the rate the gate allows.
-export const PASS_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ'
-const GENERATED_RE = /^[2-9A-HJ-NP-TV-Z]{4}-[2-9A-HJ-NP-TV-Z]{4}-[2-9A-HJ-NP-TV-Z]{4}$/
+// Generated passphrases: eight letters, no I, L, O or U, so none of it is
+// ambiguous read down a phone or copied off a note. Something like KTBWNRSD:
+// one word to say, no digits to spell out, no dashes to get wrong.
+//
+// 22^8 is about 35 bits, well short of the 59 the old XXXX-XXXX-XXXX codes
+// carried. That is the trade for saying them aloud, and it holds where it
+// matters: guessing from outside is capped at ten tries then one every 30
+// seconds, which puts a run through 22^8 tens of thousands of years away.
+// It is weaker in one narrow case — someone who already holds a valid cookie
+// could grind the passphrase out of it offline — but they were given the
+// passphrase to get that cookie in the first place.
+export const PASS_ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ'
+export const PASS_LENGTH = 8
+
+// What counts as generated, and so gets matched loosely: the current shape,
+// and the dashed codes made before it, which are still in use on links from
+// then. Built from the alphabet so the two can't drift apart.
+const LEGACY_CHAR = '[2-9A-HJ-NP-TV-Z]'
+const GENERATED_RE = new RegExp(
+  `^(?:[${PASS_ALPHABET}]{${PASS_LENGTH}}|${LEGACY_CHAR}{4}(?:-${LEGACY_CHAR}{4}){2})$`,
+)
 
 export const MAX_PASS_LENGTH = 120
 
@@ -41,16 +54,16 @@ export const MAX_PASS_LENGTH = 120
  */
 export function generatePass(random = (n) => crypto.getRandomValues(new Uint8Array(n))) {
   const out = []
-  // Rejection sampling: 256 isn't a multiple of 30, so the top bytes would
-  // otherwise favour the start of the alphabet.
+  // Rejection sampling: 256 isn't a multiple of the alphabet's length, so
+  // the top bytes would otherwise favour the start of it.
   const limit = Math.floor(256 / PASS_ALPHABET.length) * PASS_ALPHABET.length
-  while (out.length < 12) {
+  while (out.length < PASS_LENGTH) {
     for (const b of random(16)) {
-      if (b >= limit || out.length >= 12) continue
+      if (b >= limit || out.length >= PASS_LENGTH) continue
       out.push(PASS_ALPHABET[b % PASS_ALPHABET.length])
     }
   }
-  return `${out.slice(0, 4).join('')}-${out.slice(4, 8).join('')}-${out.slice(8, 12).join('')}`
+  return out.join('')
 }
 
 /** A passphrase as stored: trimmed, and refused if empty or too long. */
@@ -67,10 +80,11 @@ export const isLocked = (link) => typeof link?.pass === 'string' && link.pass.le
 /**
  * Whether what someone typed matches the link's passphrase.
  *
- * A generated passphrase is matched loosely — case and dashes are only there
- * to be read aloud — so `k7f2 9qxm3bvt` opens `K7F2-9QXM-3BVT`. A passphrase
+ * A generated passphrase is matched loosely — its case and any dashes are
+ * only there to be read aloud — so `ktbw nrsd` opens `KTBWNRSD`, and
+ * `k7f2 9qxm3bvt` still opens a legacy `K7F2-9QXM-3BVT`. A passphrase
  * someone chose by hand is matched exactly, apart from surrounding spaces,
- * since its case and punctuation may be deliberate.
+ * since its case, spacing and punctuation may be deliberate.
  */
 export function passMatches(typed, stored) {
   if (typeof stored !== 'string' || !stored) return false

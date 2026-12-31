@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   MAX_PASS_LENGTH,
+  PASS_ALPHABET,
+  PASS_LENGTH,
   UNLOCK_TTL_SECONDS,
   allowAttempt,
   cleanPass,
@@ -18,12 +20,15 @@ import {
 const CODE = 'last-light'
 const withCookie = (value) => new Request('https://decks.test/', { headers: { Cookie: value } })
 
-test('a generated passphrase is 12 characters in three readable groups', () => {
+test('a generated passphrase is eight letters, all of them sayable', () => {
+  assert.equal(PASS_LENGTH, 8)
   for (let i = 0; i < 50; i++) {
     const pass = generatePass()
-    assert.match(pass, /^[2-9A-HJ-NP-TV-Z]{4}-[2-9A-HJ-NP-TV-Z]{4}-[2-9A-HJ-NP-TV-Z]{4}$/)
+    assert.equal(pass.length, 8, pass)
+    // Letters only — no digits to spell out, no dashes to get wrong.
+    assert.match(pass, /^[A-Z]{8}$/, pass)
     // Nothing that can be misread down a phone.
-    assert.ok(!/[ILOU01]/.test(pass), pass)
+    assert.ok(!/[ILOU]/.test(pass), pass)
   }
 })
 
@@ -35,20 +40,30 @@ test('generated passphrases differ', () => {
 test('every character of the alphabet can come up', () => {
   // Catches a sampling bug that silently narrows the alphabet (and with it
   // the passphrase's strength).
-  const seen = new Set(Array.from({ length: 3000 }, () => generatePass()).join('').replace(/-/g, ''))
-  assert.equal(seen.size, 30)
+  const seen = new Set(Array.from({ length: 3000 }, () => generatePass()).join(''))
+  assert.equal(seen.size, PASS_ALPHABET.length)
+  assert.equal(PASS_ALPHABET.length, 22)
 })
 
 test('a generated passphrase is matched however it is typed', () => {
-  const pass = 'K7F2-9QXM-3BVT'
-  for (const typed of [pass, pass.toLowerCase(), 'k7f29qxm3bvt', ' K7F2 9QXM 3BVT ', 'K7F2–9QXM–3BVT']) {
+  const pass = 'KTBWNRSD'
+  for (const typed of [pass, pass.toLowerCase(), 'ktbw nrsd', ' KTBW-NRSD ', 'Ktbw.Nrsd']) {
     assert.ok(passMatches(typed, pass), typed)
   }
 })
 
+test('the dashed codes generated before are still matched loosely', () => {
+  // Links made then still hold these; narrowing the shape would quietly
+  // demand they be typed exactly.
+  const legacy = 'K7F2-9QXM-3BVT'
+  for (const typed of [legacy, legacy.toLowerCase(), 'k7f29qxm3bvt', ' K7F2 9QXM 3BVT ']) {
+    assert.ok(passMatches(typed, legacy), typed)
+  }
+})
+
 test('a wrong passphrase never matches', () => {
-  const pass = 'K7F2-9QXM-3BVT'
-  for (const typed of ['', '  ', 'K7F2-9QXM-3BVX', 'K7F2-9QXM', 'nope', 'K7F29QXM3BVTZ']) {
+  const pass = 'KTBWNRSD'
+  for (const typed of ['', '  ', 'KTBWNRSE', 'KTBWNRS', 'nope', 'KTBWNRSDZ']) {
     assert.equal(passMatches(typed, pass), false, JSON.stringify(typed))
   }
 })
@@ -57,9 +72,23 @@ test('a hand-chosen passphrase is matched exactly, apart from outside spaces', (
   const pass = 'Last Light 2027!'
   assert.ok(passMatches(pass, pass))
   assert.ok(passMatches(`  ${pass}  `, pass))
-  // Not loosened: its case and punctuation may be deliberate.
+  // Not loosened: its case, spacing and punctuation may be deliberate.
   assert.equal(passMatches('last light 2027!', pass), false)
   assert.equal(passMatches('LastLight2027', pass), false)
+})
+
+test('a chosen passphrase that looks generated is still matched loosely', () => {
+  // Eight sayable letters typed in by hand are indistinguishable from a
+  // generated code, so they're treated as one rather than demanding exact
+  // case. Nothing is lost: the alternative would be surprising, not safer.
+  assert.ok(passMatches('bgbs sxqz', 'BGBSSXQZ'))
+  assert.ok(passMatches('BGBSSXQZ', 'BGBSSXQZ'))
+  // Anything else chosen by hand stays exact, even in capitals.
+  assert.equal(passMatches('big boss cleanup', 'BIG BOSS CLEANUP'), false)
+  // Nine letters is not the generated shape, so it stays exact.
+  assert.equal(passMatches('bgbssxqzk', 'BGBSSXQZK'), false)
+  // Nor is eight letters that include one the alphabet leaves out (I, here).
+  assert.equal(passMatches('bigbssxq', 'BIGBSSXQ'), false)
 })
 
 test('nothing matches a link with no passphrase', () => {
