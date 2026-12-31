@@ -109,6 +109,8 @@
     .pill.wait { background: #fff4dc; color: #8a5a00; white-space: nowrap; cursor: help; }
     .date { color: var(--muted); font-size: 12px; }
     .gaid { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .linkcode { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+    .ltable tr.off .linkcode { color: var(--muted); }
     .url { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .empty { color: var(--muted); font-size: 13px; padding: 20px 4px; text-align: center; }
@@ -136,10 +138,24 @@
     .deckcell { white-space: nowrap; }
     .deckcell .kind { margin-left: 6px; font-size: 10px; padding: 1px 6px; }
     .deckcell.gone { color: #b3352f; font-style: italic; }
+    .ltable td.pass { white-space: nowrap; }
+    .passcode {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; letter-spacing: .04em;
+      background: #f3f1fa; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px;
+    }
+    button.passcode { font-family: inherit; cursor: pointer; }
+    button.passcode:hover { border-color: var(--pink); color: var(--pink); }
+    .ltable tr.off .passcode { opacity: .55; }
+    .nopass { color: #b4603a; font-size: 13px; font-style: italic; }
+    .passhint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+    .newlink label.check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+    .newlink label.check input { width: auto; }
     .noteform { display: flex; gap: 6px; }
     .noteform input { min-width: 180px; }
     .newlink { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 16px; background: #fff8fa; border-bottom: 1px solid var(--line); }
     .newlink input[type=text] { flex: 1; min-width: 220px; width: auto; }
+    .newlink input.codefield { flex: 0 0 auto; min-width: 0; width: 170px; font-family: var(--mono); font-size: 12px; }
+    .newlink .slash { color: var(--muted); font-family: var(--mono); font-size: 12px; }
     .newlink .created { flex: 1; margin: 0; }
     .linksummary { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; font-size: 13px; color: var(--muted); }
     .menu { position: fixed; z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(27, 27, 38, 0.14); padding: 4px; min-width: 170px; }
@@ -247,11 +263,13 @@
 <script>
   const $ = (id) => document.getElementById(id)
   // ui: per-deck open sub-forms ({ [deckId]: 'rename' | 'site' }); editing:
-  // the link whose note is being edited; newLink: the new-link form's deck
+  // the link whose note is being edited; renaming: the link whose address is
+  // being changed (never both at once); newLink: the new-link form's deck
   // ('' for none chosen; null when closed); created: the last created link;
   // uploading: decks with an upload running; sort: the links table's order.
   const state = {
-    info: null, store: null, tab: 'links', decks: [], links: [], ui: {}, editing: null, newLink: null, created: null,
+    info: null, store: null, tab: 'links', decks: [], links: [], ui: {}, editing: null, renaming: null,
+    newLink: null, created: null,
     uploading: new Set(), focusNext: false, sort: { key: 'created', dir: -1 },
   }
 
@@ -556,10 +574,17 @@
         el('div', { class: 'created' },
           el('div', { class: 'row' },
             el('span', { class: 'url', text: `${link.note || 'New link'} · ${deck ? deck.title : link.deck}: ${link.url}` }),
-            el('button', { class: 'btn btn--sm btn--primary', text: 'Copy', onclick: () => copy(link.url) }),
+            el('button', { class: 'btn btn--sm btn--primary', text: 'Copy link', onclick: () => copy(link.url) }),
             el('a', { class: 'btn btn--sm', href: link.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗' }),
             el('button', { class: 'btn btn--sm', text: 'Dismiss', onclick: () => { state.created = null; render() } }),
           ),
+          link.pass
+            ? el('div', { class: 'row' },
+                el('span', { class: 'passcode', text: link.pass }),
+                el('button', { class: 'btn btn--sm', text: 'Copy passphrase', onclick: () => copy(link.pass, 'Passphrase copied') }),
+                el('span', { class: 'passhint', text: 'The address is guessable, so this passphrase is the whole of the protection.' }),
+              )
+            : el('p', { class: 'passhint nopass', text: 'No passphrase, and a guessable address: this deck is effectively public.' }),
         ),
       ))
       return
@@ -571,7 +596,17 @@
     }
     const deck = el('select', { 'aria-label': 'Deck', required: '' },
       el('option', { value: '', text: 'Choose a deck…' }), ...deckOptions(state.newLink))
-    const note = el('input', { type: 'text', maxlength: '300', placeholder: "Who it's for (only you see this), e.g. Jane, Acme Ventures", 'aria-label': "Who it's for" })
+    const code = el('input', {
+      type: 'text', maxlength: '40', value: state.newLink || '', class: 'codefield',
+      placeholder: "the deck's id", 'aria-label': 'Address', title: 'The address investors visit. Lowercase letters, digits and hyphens.',
+    })
+    // The address follows the chosen deck until it's typed in by hand.
+    let codeTouched = false
+    code.addEventListener('input', () => { codeTouched = true })
+    deck.addEventListener('change', () => { if (!codeTouched) code.value = deck.value })
+    const note = el('input', { type: 'text', maxlength: '300', placeholder: "Who it's for (only you see this), e.g. sent to Terry 30 Dec", 'aria-label': "Who it's for" })
+    const wantPass = el('input', { type: 'checkbox', checked: '' })
+    const passBox = el('label', { class: 'check', title: 'Without one the deck is open to anyone who guesses the address' }, wantPass, 'Passphrase')
     const save = el('button', { class: 'btn btn--sm btn--primary', type: 'submit', text: 'Create link' })
     const cancel = el('button', { class: 'btn btn--sm', type: 'button', text: 'Cancel', onclick: () => { state.newLink = null; render() } })
     const form = el('form', { class: 'newlink', onsubmit: async (e) => {
@@ -580,13 +615,20 @@
       save.disabled = true
       save.textContent = 'Creating…'
       try {
-        const link = await api('POST', '/links', { deck: deck.value, note: note.value })
+        // Omitting `code` uses the deck's id; omitting `pass` generates one,
+        // and null makes a link that needs none.
+        const link = await api('POST', '/links', {
+          deck: deck.value,
+          ...(code.value.trim() ? { code: code.value.trim() } : {}),
+          note: note.value,
+          ...(wantPass.checked ? {} : { pass: null }),
+        })
         state.newLink = null
         state.created = link
         copy(link.url, 'Link created and copied')
         await load()
       } catch (err) { toast(err.message, true); save.disabled = false; save.textContent = 'Create link' }
-    } }, deck, note, save, cancel)
+    } }, deck, el('span', { class: 'slash', text: '/d/' }), code, note, passBox, save, cancel)
     box.replaceChildren(form)
     if (state.focusNext) {
       state.focusNext = false
@@ -632,9 +674,11 @@
   setInterval(() => document.querySelectorAll('.pill[data-until]').forEach(tickPill), 1000)
 
   const SORTS = {
+    code: (l) => l.code,
     note: (l) => (l.note || '\uffff').toLowerCase(),
     deck: (l) => (state.decks.find((d) => d.id === l.deck)?.title || '\uffff').toLowerCase(),
     status: (l) => (l.disabled ? 1 : 0),
+    pass: (l) => (l.pass ? 0 : 1),
     created: (l) => l.created || '',
   }
 
@@ -648,7 +692,7 @@
       if (fstatus === 'on' && l.disabled) return false
       if (fstatus === 'off' && !l.disabled) return false
       const d = deckById.get(l.deck)
-      return !q || `${l.note || ''} ${d ? d.title : l.deck} ${l.code.slice(0, 6)}`.toLowerCase().includes(q)
+      return !q || `${l.note || ''} ${d ? d.title : l.deck} ${l.code} ${l.pass || ''}`.toLowerCase().includes(q)
     })
     const { key, dir } = state.sort
     rows.sort((a, b) => {
@@ -659,7 +703,7 @@
     if (!rows.length) {
       $('links').replaceChildren(el('div', { class: 'empty', text: state.links.length
         ? 'No links match.'
-        : state.decks.length ? 'No links yet. Use "+ New link" to make one for an investor.' : 'No decks yet. Upload one on the Decks tab.' }))
+        : state.decks.length ? 'No links yet. Use "+ New link" to give a deck its address and passphrase.' : 'No decks yet. Upload one on the Decks tab.' }))
       return
     }
     const th = (k, label) => {
@@ -673,8 +717,8 @@
     }
     $('links').replaceChildren(el('table', { class: 'ltable' },
       el('thead', {}, el('tr', {},
-        th('note', "Who it's for"), th('deck', 'Deck'), th('status', 'Status'), th('created', 'Created'),
-        el('th', { text: 'GA id', title: 'The link_id this link\u2019s events carry in Google Analytics' }), el('th', {}),
+        th('note', "Who it's for"), th('deck', 'Deck'), th('code', 'Address'), th('status', 'Status'),
+        th('pass', 'Passphrase'), th('created', 'Created'), el('th', {}),
       )),
       el('tbody', {}, ...rows.map((l) => renderLinkRow(l, deckById.get(l.deck)))),
     ))
@@ -704,6 +748,25 @@
     } else {
       noteCell = el('td', { class: 'note' + (l.note ? '' : ' none'), text: l.note || 'no note', title: l.note || '' })
     }
+    let codeCell
+    if (state.renaming === l.code) {
+      const code = el('input', { type: 'text', value: l.code, maxlength: '40', 'aria-label': 'Link address', placeholder: 'last-light' })
+      const save = el('button', { class: 'btn btn--sm btn--primary', type: 'submit', text: 'Move' })
+      const cancel = el('button', { class: 'btn btn--sm', type: 'button', text: 'Cancel', onclick: () => { state.renaming = null; render() } })
+      codeCell = el('td', {}, el('form', { class: 'noteform', onsubmit: async (e) => {
+        e.preventDefault()
+        if (code.value.trim() === l.code) { state.renaming = null; render(); return }
+        save.disabled = true
+        try {
+          const link = await api('POST', `/links/${l.code}/rename`, { code: code.value.trim() })
+          state.renaming = null
+          await load()
+          copy(link.url, 'Moved and copied. The old address stops working within a minute.')
+        } catch (err) { toast(err.message, true); save.disabled = false }
+      } }, code, save, cancel))
+    } else {
+      codeCell = el('td', { class: 'linkcode', text: `/d/${l.code}`, title: `${l.url}\n\nAlso this link\u2019s link_id in Google Analytics.` })
+    }
     const deckCell = deck
       ? el('td', { class: 'deckcell' }, deck.title, el('span', { class: 'kind' + (isSite(deck) ? ' site' : ''), text: isSite(deck) ? 'Web' : 'Slides' }))
       : el('td', { class: 'deckcell gone', text: 'Deleted deck', title: `"${l.deck}" no longer exists, so this link shows "not available". Delete it, or leave it off.` })
@@ -714,9 +777,16 @@
     return el('tr', { class: l.disabled ? 'off' : null },
       noteCell,
       deckCell,
+      codeCell,
       el('td', {}, statusPill(l)),
+      el('td', { class: 'pass' }, l.pass
+        ? el('button', {
+            class: 'passcode', title: 'Copy this passphrase',
+            onclick: () => copy(l.pass, 'Passphrase copied'),
+            text: l.pass,
+          })
+        : el('span', { class: 'nopass', text: 'none', title: 'Anyone with this link can open the deck' })),
       el('td', { class: 'date', text: day(l.created) }),
-      el('td', { class: 'gaid', text: l.code.slice(0, 6), title: 'This link\u2019s link_id in Google Analytics' }),
       el('td', { class: 'rowacts' },
         el('button', { class: 'btn btn--sm btn--primary', text: 'Copy', title: l.url, onclick: () => copy(l.url) }),
         more,
@@ -738,9 +808,11 @@
     menu = el('div', { class: 'menu', role: 'menu' },
       el('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer', role: 'menuitem', text: 'Open ↗', onclick: closeMenu }),
       act(l.disabled ? 'Turn on' : 'Turn off', () => toggleLink(l)),
-      act('Edit note', () => { state.editing = l.code; state.focusNext = true; render() }),
+      act('Edit note', () => { state.renaming = null; state.editing = l.code; state.focusNext = true; render() }),
+      act(l.pass ? 'New passphrase…' : 'Add a passphrase', () => newPass(l)),
+      ...(l.pass ? [act('Remove passphrase…', () => clearPass(l), 'danger')] : []),
       el('hr'),
-      act('Regenerate…', () => regenerateLink(l)),
+      act('Change the address…', () => { state.editing = null; state.renaming = l.code; state.focusNext = true; render() }),
       act('Delete…', () => removeLink(l), 'danger'),
     )
     menu.dataset.code = l.code
@@ -768,18 +840,28 @@
     } catch (err) { toast(err.message, true) }
   }
 
-  async function regenerateLink(l) {
+  /**
+   * A fresh passphrase for a link, keeping its address. Anyone reading the
+   * deck right now is asked for the new one as soon as the change spreads.
+   */
+  async function newPass(l) {
     const who = l.note ? ` for ${l.note}` : ''
-    const msg = `Regenerate the link${who}?\n\n` +
-      `The current link stops working (within about a minute everywhere), and anyone who has it sees "not available". ` +
-      `You get a new link to the same deck, with the same note, to send again.\n\n` +
-      `In Google Analytics it shows under a new link id. This can't be undone.`
-    if (!confirm(msg)) return
+    if (l.pass && !confirm(`Give the link${who} a new passphrase?\n\nThe current one stops working within about a minute, and anyone reading the deck is asked for the new one. The link itself doesn't change, so you only need to send the new passphrase.`)) return
     try {
-      const link = await api('POST', `/links/${l.code}/regenerate`)
-      state.created = link
+      // '' means "generate one".
+      const link = await api('PATCH', `/links/${l.code}`, { pass: '' })
       await load()
-      copy(link.url, 'New link created and copied. The old one stops working within a minute.')
+      copy(link.pass, `Passphrase copied: ${link.pass}`)
+    } catch (err) { toast(err.message, true) }
+  }
+
+  async function clearPass(l) {
+    const who = l.note ? ` for ${l.note}` : ''
+    if (!confirm(`Remove the passphrase${who}?\n\nThe deck then opens to anyone who visits the address, which is a name people can guess — so this makes it public. Use "New passphrase" instead if you just want to change it.`)) return
+    try {
+      await api('PATCH', `/links/${l.code}`, { pass: null })
+      toast('Passphrase removed. The link opens on its own within a minute.')
+      await load()
     } catch (err) { toast(err.message, true) }
   }
 

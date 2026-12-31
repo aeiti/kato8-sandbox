@@ -4,7 +4,7 @@ import worker, { renderViewer, withTracker } from '../src/index.js'
 import { allow, parseBeacon } from '../src/analytics.js'
 import { fileKey, imageKey, manifestKey } from '../src/deck.js'
 
-const CODE = 'q3Zk8V1nT0bXyR5mW2pLcA'
+const CODE = 'last-light'
 const OFF = 'Off0ff0ff0ff0ff0ff0ff0'
 const SITE_CODE = 'Zx9Yw8Vu7Ts6Rq5Po4Nm3L'
 const DECK = { id: 'last-light', title: 'Last Light', pages: 3, width: 1920, height: 1080, version: 'v1' }
@@ -68,7 +68,7 @@ test('website decks get the tracker in their entry page only', async () => {
   assert.equal(withTracker(bytes('<p>no body tag')), '<p>no body tag<script src="/track.js" defer></script>')
 })
 
-test('events for a live link reach GA without the code or the note', async () => {
+test('events for a live link reach GA with its name, but never the note', async () => {
   const res = await post(CODE, beacon([
     { name: 'deck_open', params: { engagement_time_msec: 5 } },
     { name: 'slide_view', params: { slide_number: 2, nav_method: 'key' } },
@@ -87,14 +87,15 @@ test('events for a live link reach GA without the code or the note', async () =>
   assert.equal(p.deck_version, 'v1')
   assert.equal(p.deck_kind, 'slides')
   assert.equal(p.slide_total, 3)
-  assert.equal(p.link_id, 'q3Zk8V')
+  assert.equal(p.link_id, CODE)
   assert.equal(p.session_id, '1700000000')
   assert.equal(p.page_location, 'https://decks.test/deck/last-light')
   assert.equal(body.events[0].params.engagement_time_msec, 5)
   assert.ok(!('debug_mode' in p))
-  const all = JSON.stringify(body)
-  assert.ok(!all.includes(CODE), 'link code leaked')
-  assert.ok(!all.includes('Jane'), 'note leaked')
+  // The code goes to GA on purpose, as link_id: it's a name, and on its own
+  // it opens nothing. The note must not — GA's terms forbid personal data,
+  // and a note may name an investor.
+  assert.ok(!JSON.stringify(body).includes('Jane'), 'note leaked')
 })
 
 test('website deck events are marked as such', async () => {
@@ -110,7 +111,7 @@ test('a page cannot pick its own deck, link or location', async () => {
   await post(CODE, beacon([{ name: 'deck_open', params: { deck: 'other', link_id: 'zzzzzz', page_location: 'https://evil.test', note: 'x' } }]))
   const p = sent[0].body.events[0].params
   assert.equal(p.deck, 'last-light')
-  assert.equal(p.link_id, 'q3Zk8V')
+  assert.equal(p.link_id, CODE)
   assert.equal(p.page_location, 'https://decks.test/deck/last-light')
   assert.ok(!('note' in p))
 })

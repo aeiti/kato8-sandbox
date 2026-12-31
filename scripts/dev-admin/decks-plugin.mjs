@@ -1,8 +1,8 @@
 /**
  * Dev-only Pitch Decks admin panel: a Vite middleware plugin for uploading
  * slide decks (.pptx/.ppt/.pdf) and website decks (a static site folder on
- * this Mac), and managing the unlisted investor links
- * that the pitch-decks Worker (workers/pitch-decks/) serves at /d/<code>.
+ * this Mac), and managing the passphrase-protected links that the pitch-decks
+ * Worker (workers/pitch-decks/) serves at /d/<code>, one per deck.
  *
  * A separate panel like /__bios, built to the same conventions (same topbar,
  * same /api shape) and cross-linked from the other panels' headers.
@@ -56,10 +56,18 @@
  *                                         thumbnail, cached locally and
  *                                         fetched from the store if missing
  *                                         (404 if the deck has none)
- *   POST   /__decks/api/links           → new link { deck, note }
- *   PATCH  /__decks/api/links/<code>    → change { note?, disabled? }
+ *   POST   /__decks/api/links           → new link { deck, code?, note, pass? }
+ *                                         code: the address, /d/<code>;
+ *                                         omitted, the deck's own id
+ *                                         pass: a string chooses the
+ *                                         passphrase, null makes a link that
+ *                                         needs none; omitted generates one
+ *   PATCH  /__decks/api/links/<code>    → change { note?, disabled?, pass? }
+ *                                         pass: string sets, '' generates a
+ *                                         new one, null removes it
  *   DELETE /__decks/api/links/<code>    → delete a link for good
- *   POST   /__decks/api/links/<code>/regenerate → same link, new code (old one stops)
+ *   POST   /__decks/api/links/<code>/rename → { code } the new address
+ *                                         (the old one stops working)
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -308,11 +316,12 @@ export function devDecksAdmin() {
             return sendJson(res, id ? 200 : 201, deck)
           }
 
-          // POST /__decks/api/links/<code>/regenerate → the link with a new code
-          const regen = url.match(/^\/api\/links\/([^/]+)\/regenerate$/)
-          if (regen && req.method === 'POST') {
-            if (!CODE_RE.test(regen[1])) return sendJson(res, 400, { error: 'Not a link code.' })
-            return sendJson(res, 200, await serial(() => kv.regenerateLink(regen[1], opts)))
+          // POST /__decks/api/links/<code>/rename → the link at a new address
+          const moved = url.match(/^\/api\/links\/([^/]+)\/rename$/)
+          if (moved && req.method === 'POST') {
+            if (!CODE_RE.test(moved[1])) return sendJson(res, 400, { error: 'Not a link code.' })
+            const { code: next } = await readJsonBody(req)
+            return sendJson(res, 200, await serial(() => kv.renameLink(moved[1], next, opts)))
           }
 
           const l = url.match(/^\/api\/links(?:\/([^/]+))?$/)
@@ -321,15 +330,19 @@ export function devDecksAdmin() {
             if (code && !CODE_RE.test(code)) return sendJson(res, 400, { error: 'Not a link code.' })
 
             if (!code && req.method === 'POST') {
-              const { deck, note } = await readJsonBody(req)
+              const body = await readJsonBody(req)
+              const { deck, code: chosen, note } = body
               if (!DECK_ID_RE.test(deck ?? '')) return sendJson(res, 400, { error: 'Not a deck id.' })
-              return sendJson(res, 201, await serial(() => kv.addLink({ deck, note }, opts)))
+              // Each omitted field falls back to addLink's own default: the
+              // deck's id for the address, a generated passphrase.
+              const made = { deck, note, ...(chosen ? { code: chosen } : {}), ...('pass' in body ? { pass: body.pass } : {}) }
+              return sendJson(res, 201, await serial(() => kv.addLink(made, opts)))
             }
 
             if (code && req.method === 'PATCH') {
               const body = await readJsonBody(req)
               const changes = {}
-              for (const k of ['note', 'disabled']) if (k in body) changes[k] = body[k]
+              for (const k of ['note', 'disabled', 'pass']) if (k in body) changes[k] = body[k]
               return sendJson(res, 200, await serial(() => kv.updateLink(code, changes, opts)))
             }
 
