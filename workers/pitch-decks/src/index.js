@@ -37,7 +37,7 @@
  * scripts/deck.mjs (see README.md).
  */
 
-import { CODE_RE, SITE_ENTRY, contentType, deckKind, fileKey, imageKey, isSitePath, manifestKey } from './deck.js'
+import { CODE_RE, SITE_ENTRY, contentType, deckKind, fileKey, imageKey, isFileDeck, isSitePath, manifestKey } from './deck.js'
 import {
   MAX_PASS_LENGTH,
   allowAttempt,
@@ -101,6 +101,39 @@ const SITE_CSP = [
   "form-action 'none'",
 ].join('; ')
 
+// Game previews are served under the same gate as everything else — the
+// passphrase, the cookie, the rate limit and the no-index headers are
+// identical. This policy differs from SITE_CSP in exactly two ways, both of
+// which a game engine cannot run without:
+//
+//   'wasm-unsafe-eval'  compiling WebAssembly. The narrow form: it permits
+//                       WebAssembly only, NOT eval() or new Function(), which
+//                       plain 'unsafe-eval' would also allow.
+//   worker-src blob:    engines start their worker threads from a Blob URL.
+//
+// blob: is also allowed for images and media, which is how engines hand
+// decoded textures and audio to the page. Still no other origin, no inline
+// script, no framing and no forms.
+//
+// Not set here: Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy.
+// A multi-threaded build needs both for SharedArrayBuffer, but COEP
+// require-corp also blocks any subresource without CORP headers, so it has to
+// be switched on against a real build rather than guessed at. Check whether
+// the export is threaded before adding them.
+const GAME_CSP = [
+  "default-src 'self'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "worker-src 'self' blob:",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join('; ')
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
@@ -135,7 +168,7 @@ export default {
       return wantsPage(found.deck, rest) ? askForPass(code) : notFound()
     }
 
-    return deckKind(found.deck) === 'site' ? serveSite(env, code, found, rest) : serveSlides(env, code, found, rest)
+    return isFileDeck(found.deck) ? serveSite(env, code, found, rest) : serveSlides(env, code, found, rest)
   },
 }
 
@@ -143,7 +176,7 @@ export default {
  * Where a link lands once it's open: a website deck needs the trailing slash
  * for its relative URLs, a slides deck doesn't.
  */
-const landingFor = (code, deck) => (deckKind(deck) === 'site' ? `/d/${code}/` : `/d/${code}`)
+const landingFor = (code, deck) => (isFileDeck(deck) ? `/d/${code}/` : `/d/${code}`)
 
 /**
  * Is this request for something a person is looking at (so it should show the
@@ -297,7 +330,7 @@ async function serveSite(env, code, { deck, link }, rest) {
       // files briefly, like slides.
       'Cache-Control': html ? 'private, no-store' : 'private, max-age=300',
       // Also sent for non-HTML files: an SVG opened directly is a document.
-      'Content-Security-Policy': SITE_CSP,
+      'Content-Security-Policy': deckKind(deck) === 'game' ? GAME_CSP : SITE_CSP,
     },
   })
 }
@@ -361,7 +394,7 @@ async function lookup(env, code) {
   if (!link || link.disabled || typeof link.deck !== 'string') return null
   const deck = await env.SLIDES.get(manifestKey(link.deck), 'json')
   if (!deck || !deck.version) return null
-  if (deckKind(deck) === 'site') {
+  if (isFileDeck(deck)) {
     const entry = deck.entry || SITE_ENTRY
     if (!Array.isArray(deck.files) || !deck.files.includes(entry)) return null
     return { link, deck: { ...deck, entry } }
