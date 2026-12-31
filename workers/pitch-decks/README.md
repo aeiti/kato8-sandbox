@@ -58,13 +58,26 @@ If that ever matters, make a second link to the same deck under another name
 
 ## Passphrases
 
-A passphrase looks like `K7F2-9QXM-3BVT`: twelve characters with no I, L, O,
-U, 0 or 1, so none of it is ambiguous read down a phone. That's about 59 bits
-— and the Worker allows ten guesses a link, then one more every 30 seconds, so
-guessing is hopeless. Type it in any case, with or without the dashes.
+A generated passphrase is eight letters — `KTBWNRSD` — with no I, L, O or U,
+so none of it is ambiguous read down a phone or copied off a note. One word to
+say, no digits to spell out, no dashes to get wrong. Type it in any case, and
+spaces or dashes between the letters make no difference.
 
-You can set your own instead (`--pass "…"`), and then it's matched exactly,
-since its capitals and punctuation may be deliberate.
+**Or set words of your own.** In the panel, a link's ⋯ menu has
+**Type a passphrase…**, which turns the Passphrase cell into a field — type
+`Big Boss, seed round` and it's that. From the terminal it's `--pass "…"`, on
+`link` or on `passphrase`. A chosen passphrase is matched **exactly**, apart
+from spaces at either end, since its capitals, spacing and punctuation may be
+deliberate; only the generated shape is matched loosely.
+
+Eight letters is about 35 bits, less than the twelve-character
+`XXXX-XXXX-XXXX` codes generated before (those still work, and are still
+matched loosely). That's the trade for saying them aloud, and it holds where
+it matters: ten guesses a link, then one every 30 seconds, puts a run through
+every possibility tens of thousands of years away. It's weaker in one narrow
+case — someone already holding a valid cookie could grind the passphrase out
+of it offline — but they were given the passphrase to get that cookie. If a
+deck ever warrants more, type in a longer one of your own.
 
 - **Entering it** sets a cookie for that one link, good for 12 hours. The
   cookie is signed with the passphrase itself, so there's no secret to deploy
@@ -91,9 +104,9 @@ delete it, and make, copy, switch off, annotate and delete its link, and copy,
 change or remove its passphrase.
 
 **+ New link** fills the address in from the deck you choose — `last-light`
-gets `/d/last-light` — and you can type another name over it. New links come
-with a passphrase; untick **Passphrase** only for a deck you don't mind
-strangers reading. **Change the address…** in a link's ⋯ menu moves it to
+gets `/d/last-light` — and you can type another name over it. Next to it,
+leave the passphrase box blank for a generated code or type your own; untick
+**Passphrase** only for a deck you don't mind strangers reading. **Change the address…** in a link's ⋯ menu moves it to
 another name, keeping the deck, note and passphrase; the old address stops
 working within a minute.
 
