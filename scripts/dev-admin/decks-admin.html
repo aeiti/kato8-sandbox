@@ -52,7 +52,10 @@
     .btn--danger { color: #b3352f; border-color: #e7c3c1; }
     .btn:disabled { opacity: 0.5; cursor: default; }
 
-    .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 24px 60px; }
+    /* Wider than the other panels: the links table carries seven columns
+       (address and passphrase among them) and needs about 1160px before
+       .tablewrap starts scrolling it out of sight. */
+    .wrap { max-width: 1500px; margin: 0 auto; padding: 20px 24px 60px; }
     .banner { background: #fff7e6; border: 1px solid #f0d9a8; color: #6d4c0f; border-radius: var(--radius); padding: 12px 16px; font-size: 13px; margin-bottom: 18px; }
     .banner code, .hint code { font-family: var(--mono); font-size: 12px; background: rgba(0,0,0,0.05); padding: 1px 5px; border-radius: 4px; }
 
@@ -194,7 +197,7 @@
         <div class="card__head">
           <h2 id="links-title">Links</h2>
           <span class="spacer"></span>
-          <input type="search" id="lfilter" placeholder="Search who it's for, deck or GA id" style="max-width:250px" />
+          <input type="search" id="lfilter" placeholder="Search who it's for, deck, address or passphrase" style="max-width:250px" />
           <select id="ldeck" aria-label="Deck"></select>
           <select id="lstatus" aria-label="Status">
             <option value="">On and off</option>
