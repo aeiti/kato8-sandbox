@@ -361,7 +361,7 @@ test('deck summaries fit KV metadata and drop the file list', () => {
 
 // ── Passphrases (src/gate.js wired into the Worker) ──────────────────────
 
-const PASS = 'K7F2-9QXM-3BVT'
+const PASS = 'KTBWNRSD'
 
 /** A request with a Cookie header, and optionally a form body. */
 const fetchWith = (path, e, { cookie, form, method = 'GET', origin, site } = {}) => {
@@ -468,8 +468,19 @@ test('an empty or missing passphrase is refused', async () => {
 
 test('a passphrase typed loosely still opens the deck', async () => {
   const e = lockedEnv()
-  const res = await unlock(CODE, e, ' k7f2 9qxm 3bvt ')
-  assert.equal(res.status, 303)
+  assert.equal((await unlock(CODE, e, ' ktbw nrsd ')).status, 303)
+  // A link still holding one of the dashed codes works the same way.
+  const old = env({ links: { [CODE]: { deck: DECK.id, pass: 'K7F2-9QXM-3BVT' } } })
+  assert.equal((await unlock(CODE, old, ' k7f2 9qxm 3bvt ')).status, 303)
+})
+
+test('a passphrase chosen as words is accepted as typed', async () => {
+  const chosen = 'Big Boss, seed round'
+  const e = env({ links: { [CODE]: { deck: DECK.id, pass: chosen } } })
+  assert.equal((await unlock(CODE, e, chosen)).status, 303)
+  assert.equal((await unlock(CODE, e, `  ${chosen}  `)).status, 303)
+  // Exact, because the case and punctuation are the point.
+  assert.equal((await unlock(CODE, e, 'big boss, seed round')).status, 401)
 })
 
 test('unlocking is refused from another site, and for a link that does not exist', async () => {
