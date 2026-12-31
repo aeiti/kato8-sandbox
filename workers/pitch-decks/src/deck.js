@@ -8,6 +8,11 @@
  *             slides: { id, title, kind: 'slides', pages, width, height, version, updated, source }
  *             site:   { id, title, kind: 'site', entry: 'index.html', fileCount,
  *                       files: [sorted relative paths], version, updated, source }
+ *             game:   as site, kind: 'game' — an HTML game preview. Same
+ *                       storage and the same passphrase gate; it differs only
+ *                       in the Content-Security-Policy the Worker serves it
+ *                       under (src/index.js GAME_CSP), because a game engine
+ *                       needs to compile WebAssembly and start workers.
  *           img:<deckId>:<version>:<n>        → slide n as JPEG (n from 1), slides decks
  *           file:<deckId>:<version>:<path>    → one file of a website deck (raw bytes)
  *
@@ -57,7 +62,11 @@ export const imageKey = (deckId, version, n) => `img:${deckId}:${version}:${n}`
 export const fileKey = (deckId, version, filePath) => `file:${deckId}:${version}:${filePath}`
 
 /** 'site' or 'slides' (the default, for decks from before kinds existed). */
-export const deckKind = (deck) => (deck && deck.kind === 'site' ? 'site' : 'slides')
+export const deckKind = (deck) =>
+  deck && (deck.kind === 'site' || deck.kind === 'game') ? deck.kind : 'slides'
+
+/** Is this deck a folder of files (a website or a game) rather than slides? */
+export const isFileDeck = (deck) => deckKind(deck) !== 'slides'
 
 const SITE_PATH_RE = /^[A-Za-z0-9._/-]{1,200}$/
 
@@ -94,7 +103,34 @@ const CONTENT_TYPES = {
   otf: 'font/otf',
   mp4: 'video/mp4',
   webm: 'video/webm',
+
+  // Game builds. wasm matters most: a browser refuses
+  // WebAssembly.instantiateStreaming outright unless the type is exactly
+  // application/wasm, so without this line a game would not start at all.
+  wasm: 'application/wasm',
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  wav: 'audio/wav',
+  m4a: 'audio/mp4',
+  glb: 'model/gltf-binary',
+  gltf: 'model/gltf+json',
+  ktx2: 'image/ktx2',
+  // Engine payloads with no registered type of their own — Unity's .data and
+  // .unityweb, Godot's .pck, and the generic .bin and .mem. These are fetched
+  // by the engine's own loader, which doesn't inspect the type, so
+  // application/octet-stream is right rather than merely a fallback.
+  data: 'application/octet-stream',
+  unityweb: 'application/octet-stream',
+  pck: 'application/octet-stream',
+  bin: 'application/octet-stream',
+  mem: 'application/octet-stream',
 }
+
+// Not handled here: .br and .gz. A Brotli- or gzip-precompressed build needs a
+// Content-Encoding header, not a Content-Type, and the uploader would have to
+// record the encoding alongside the file. Export the game uncompressed, or say
+// so and this grows a column.
 
 /** Content-Type for a website file, by extension. */
 export function contentType(filePath) {
@@ -106,9 +142,9 @@ export function contentType(filePath) {
 export function deckSummary(manifest) {
   const kind = deckKind(manifest)
   const { id, title, version, updated, source } = manifest
-  return kind === 'site'
-    ? { id, title, kind, fileCount: manifest.fileCount, version, updated, source }
-    : { id, title, kind, pages: manifest.pages, width: manifest.width, height: manifest.height, version, updated, source }
+  return kind === 'slides'
+    ? { id, title, kind, pages: manifest.pages, width: manifest.width, height: manifest.height, version, updated, source }
+    : { id, title, kind, fileCount: manifest.fileCount, version, updated, source }
 }
 
 export function slugify(title) {
