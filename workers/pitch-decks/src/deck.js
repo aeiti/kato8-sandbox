@@ -14,7 +14,8 @@
  *   DECKS   <code>                             → link (JSON, also the key's metadata)
  *             { deck: <deckId>, note, pass, disabled, created }
  *             `pass` is the link's passphrase (src/gate.js), absent on a link
- *             that opens without one.
+ *             that opens without one — which, since the code is a readable
+ *             name, leaves the deck open to anyone who guesses it.
  *
  * A missing `kind` means 'slides' (decks uploaded before website decks
  * existed). KV metadata is capped at 1024 bytes, too small for a site's file
@@ -27,10 +28,18 @@
  * version at once; the old version's keys are deleted afterwards.
  */
 
-// Link codes are 16 random bytes as base64url (22 chars, 128 bits): far too
-// many to guess. The pattern is looser so hand-made codes still work, but
-// anything outside it is rejected before touching KV.
-export const CODE_RE = /^[A-Za-z0-9_-]{16,64}$/
+// A link's code is the deck's address in /d/<code>: a readable name, usually
+// the deck's own id (/d/last-light). It isn't a secret — the passphrase
+// (src/gate.js) is what keeps a deck private, so the address can be short
+// enough to read out over a call. The Worker's pattern stays loose enough for
+// the long random codes earlier links used, so those keep working; anything
+// outside it is rejected before touching KV.
+export const CODE_RE = /^[A-Za-z0-9_-]{3,64}$/
+
+// A code chosen now has to be a plain lowercase slug, so links read as
+// deliberate: /d/last-light, not /d/Last_Light-2.
+export const NEW_CODE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+export const MAX_CODE_LENGTH = 40
 
 // Deck ids are slugs made from the title (never shown to investors).
 export const DECK_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/

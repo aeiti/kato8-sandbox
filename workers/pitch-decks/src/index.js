@@ -1,7 +1,7 @@
 /**
  * Pitch-deck Worker (Cloudflare Workers).
  *
- * Serves unlisted investor links:
+ * Serves one link per deck, each behind its own passphrase:
  *
  * Slides decks (a PowerPoint or PDF converted to images):
  *   GET /d/<code>          a Kato.8-branded slide viewer for the link's deck
@@ -14,18 +14,23 @@
  *
  * Decks are uploaded (slide images, see scripts/convert.mjs; or site files)
  * into the SLIDES KV namespace, and links live in DECKS; layout in
- * src/deck.js.
- * Nothing about either is in this repo (which is public), so the links and
- * decks can't be found by reading the code.
+ * src/deck.js. Neither namespace is in this repo (which is public), so the
+ * decks themselves can't be read out of the code.
  *
- * A link may also carry a passphrase (src/gate.js). Until it's entered the
- * link shows only a passphrase form, and the deck's own files 404 like any
- * other unknown path:
+ * The <code> is a readable name, usually the deck's own id — /d/last-light —
+ * so a link can be read out over a call. It is not a secret and is meant to
+ * be guessable. What keeps a deck private is its passphrase (src/gate.js):
+ * until that's entered the link shows only a passphrase form, and the deck's
+ * own files 404 like any other unknown path.
  *
  *   POST /d/<code>/__unlock   the form; sets a cookie scoped to this link
  *
- * Unknown, malformed and switched-off links all get the same 404, so a
- * visitor can't tell a switched-off link from one that never existed. Every
+ * So a link with no passphrase at all is, in effect, a public deck.
+ *
+ * Unknown, malformed and switched-off links all get the same 404, and the
+ * passphrase form names neither the deck's title nor the note behind it. A
+ * guessed address that does exist does show a form rather than the 404, so
+ * guessing can reveal that something lives at that name — only that. Every
  * response is marked noindex, and public/robots.txt disallows everything.
  *
  * Manage decks and links with the sandbox's /__decks panel or
@@ -317,16 +322,17 @@ async function collect(request, env, ctx, code, origin) {
 }
 
 /**
- * Visible in the Cloudflare dashboard's Worker logs and `wrangler tail`.
- * Only a prefix of the code, so logs don't hold working links.
+ * Visible in the Cloudflare dashboard's Worker logs and `wrangler tail`. The
+ * whole code: it's a name, not a secret, and a log that holds it is one you
+ * can actually read.
  */
 function logView(code, deck, link) {
-  console.log(JSON.stringify({ event: 'view', code: code.slice(0, 6), deck: deck.id, note: link.note }))
+  console.log(JSON.stringify({ event: 'view', code, deck: deck.id, note: link.note }))
 }
 
 /** Passphrase attempts, in the same log as views. */
 function logGate(code, deck, link, event) {
-  console.log(JSON.stringify({ event, code: code.slice(0, 6), deck: deck.id, note: link.note }))
+  console.log(JSON.stringify({ event, code, deck: deck.id, note: link.note }))
 }
 
 /** The link and its deck, or null if either is missing or the link is off. */
@@ -515,7 +521,7 @@ function page(title, main) {
   <span class="tag">Confidential</span>
 </header>
 ${main}
-<footer>Shared privately by Kato.8 Studios. Please don't forward this link.</footer>
+<footer>Shared privately by Kato.8 Studios. Please don't pass on the passphrase.</footer>
 </body>
 </html>`
 }
