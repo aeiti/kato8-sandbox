@@ -7,23 +7,20 @@
  *     response is the same 204 either way, so it can't be used to test links);
  *   - keeps only known events and parameters (EVENTS below), with types and
  *     lengths enforced;
- *   - replaces the link code with `link_id`, a 6-character prefix that can't
- *     open the deck (the same prefix the view logs use). The link's note is
- *     never sent: GA's terms forbid personal data, and the note usually names
- *     the investor. The /__decks panel shows which link_id is whose;
+ *   - sends the link's code as `link_id`: it's a readable name (last-light),
+ *     not a secret, and on its own it opens nothing. The link's note is never
+ *     sent: GA's terms forbid personal data, and the note may name an
+ *     investor;
  *   - adds `deck`, `deck_version` and `deck_kind` itself, so a page can't
  *     claim to be another deck;
- *   - sets page_location to /deck/<deck-id> on the Worker's host, so no
- *     code ever reaches GA;
+ *   - sets page_location to /deck/<deck-id> on the Worker's host, rather than
+ *     the real URL;
  *   - adds rough location from Cloudflare (country/region/city), since GA
  *     can't see the visitor's IP.
  *
  * Without GA_MEASUREMENT_ID and GA_API_SECRET (local dev, tests) events are
  * validated and dropped. GA_DEBUG=1 marks events for GA's DebugView.
  */
-
-export const LINK_ID_LENGTH = 6
-export const linkId = (code) => code.slice(0, LINK_ID_LENGTH)
 
 export const MAX_BODY = 4096
 const MAX_EVENTS = 20
@@ -96,7 +93,7 @@ export function buildPayload({ clientId, sessionId, events }, { code, deck, orig
     deck: deck.id,
     deck_version: String(deck.version),
     deck_kind: kind,
-    link_id: linkId(code),
+    link_id: code,
     session_id: sessionId,
     page_location: `${origin}/deck/${encodeURIComponent(deck.id)}`,
     page_title: String(deck.title || deck.id).slice(0, 100),
