@@ -10,7 +10,6 @@
  */
 
 import { execFile } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -19,10 +18,12 @@ import { promisify } from 'node:util'
 import {
   CODE_RE,
   DECK_ID_RE,
+  MAX_CODE_LENGTH,
   MAX_PAGES,
   MAX_SITE_BYTES,
   MAX_SITE_FILE_BYTES,
   MAX_SITE_FILES,
+  NEW_CODE_RE,
   SITE_ENTRY,
   deckKind,
   deckSummary,
@@ -406,13 +407,33 @@ export async function listLinks(opts) {
 }
 
 /**
- * A new link to a deck. Each call makes a fresh code, and — unless `pass` is
- * null — its own passphrase, which the investor needs as well as the link.
- * Pass a string to choose one instead of generating it.
+ * A link's address: a readable name, lowercase, not already taken. Links are
+ * meant to be short enough to read out ("slash d slash last dash light"), so
+ * the code is checked here rather than quietly slugified.
  */
-export async function addLink({ deck, note, pass }, opts) {
+async function checkNewCode(code, opts) {
+  code = String(code ?? '').trim().toLowerCase()
+  if (!NEW_CODE_RE.test(code) || code.length > MAX_CODE_LENGTH) {
+    throw new Error(`"${code}" won't work as a link name: lowercase letters, digits and single hyphens, ${MAX_CODE_LENGTH} characters at most (like last-light).`)
+  }
+  if ((await listLinks(opts)).some((l) => l.code === code)) {
+    throw new Error(`There's already a link at /d/${code}. Choose another name, or change that link instead of making a second one.`)
+  }
+  return code
+}
+
+/**
+ * A new link to a deck, at /d/<code>. The code defaults to the deck's own id,
+ * which is what makes the address readable (/d/last-light); pass `code` to
+ * choose a different name.
+ *
+ * Unless `pass` is null the link gets a passphrase, which is the deck's only
+ * protection — the address is a name, so anyone can guess it. Pass a string
+ * to choose the passphrase instead of generating one.
+ */
+export async function addLink({ deck, code, note, pass }, opts) {
   await getDeck(deck, opts)
-  const code = randomBytes(16).toString('base64url')
+  code = await checkNewCode(code || deck, opts)
   const link = {
     deck,
     note: cleanText(note, 300),
@@ -449,25 +470,26 @@ export async function updateLink(code, changes, opts) {
 }
 
 /**
- * Give a link a new code: same deck, note, passphrase and on/off state, and
- * the old code
- * stops working. For a link that was forwarded or leaked. The new key is
- * written before the old one is deleted, so the investor is never without a
- * working link. KV is eventually consistent: the old code can keep working
- * for up to a minute in some Cloudflare locations.
+ * Move a link to a different code: same deck, note, passphrase and on/off
+ * state, and the old address stops working. For tidying an address, or
+ * retiring one that has been passed around more than you'd like — though for
+ * that, a new passphrase is usually the fix, since the address was never the
+ * secret. The new key is written before the old one is deleted, so there's
+ * never a moment with neither. KV is eventually consistent: the old code can
+ * keep working for up to a minute in some Cloudflare locations.
  */
-export async function regenerateLink(code, opts) {
+export async function renameLink(code, newCode, opts) {
   if (!CODE_RE.test(code ?? '')) throw new Error('Not a link code.')
   const current = (await listLinks(opts)).find((l) => l.code === code)
   if (!current) throw new Error('No such link.')
-  const next = randomBytes(16).toString('base64url')
+  const next = await checkNewCode(newCode, opts)
   const link = {
     deck: current.deck,
     note: current.note,
     ...(current.pass ? { pass: current.pass } : {}),
     disabled: Boolean(current.disabled),
     created: current.created,
-    regenerated: new Date().toISOString(),
+    renamed: new Date().toISOString(),
   }
   await putJson(opts, 'DECKS', next, link)
   await wrangler(opts, 'DECKS', 'kv', 'key', 'delete', code)

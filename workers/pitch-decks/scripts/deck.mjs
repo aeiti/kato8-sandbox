@@ -12,19 +12,22 @@
  *   npm run deck -- rename <deck-id> --title "…"
  *   npm run deck -- delete-deck <deck-id> --yes                    + its links
  *
- *   npm run deck -- link <deck-id> [--note "Jane, Acme Ventures"]  new link
- *   npm run deck -- link <deck-id> --pass "…"   choose the passphrase
- *   npm run deck -- link <deck-id> --no-pass    a link that needs none
+ *   npm run deck -- link <deck-id>                   /d/<deck-id>, one per deck
+ *   npm run deck -- link <deck-id> --code demo       choose the address
+ *   npm run deck -- link <deck-id> --pass "…"        choose the passphrase
+ *   npm run deck -- link <deck-id> --no-pass         a public deck (see below)
  *   npm run deck -- list                                           list links
  *   npm run deck -- passphrase <code>           a fresh passphrase
  *   npm run deck -- passphrase <code> --pass "…" | --no-pass
  *   npm run deck -- disable <code>      (link shows "not available"; reversible)
  *   npm run deck -- enable <code>
  *   npm run deck -- remove <code>       (deletes the link for good)
- *   npm run deck -- regenerate <code>   (new code for the same link; the old one stops)
+ *   npm run deck -- rename-link <code> <new-code>   (the old address stops)
  *
- * A new link comes with its own passphrase; send it to the investor
- * separately from the link, so a forwarded link alone opens nothing.
+ * One link per deck, at a readable address (/d/last-light), with one
+ * passphrase. The address isn't a secret — anyone can guess it — so the
+ * passphrase is the whole of the protection: send it to the investor, and
+ * use --no-pass only for a deck you don't mind strangers reading.
  *
  * <code> can be the whole code or a unique prefix (as `list` prints it).
  * Add --local to work against `wrangler dev`'s local store instead of the
@@ -38,9 +41,9 @@ import {
   findLink,
   listDecks,
   listLinks,
-  regenerateLink,
   removeLink,
   renameDeck,
+  renameLink,
   updateLink,
   uploadDeck,
   uploadSite,
@@ -54,7 +57,8 @@ const title = takeOption('--title')
 const note = takeOption('--note')
 const deckOpt = takeOption('--deck')
 const passOpt = takeOption('--pass')
-const [cmd, arg] = args
+const codeOpt = takeOption('--code')
+const [cmd, arg, arg2] = args
 
 function takeFlag(name) {
   const i = args.indexOf(name)
@@ -94,14 +98,14 @@ try {
       if (!arg) die('Which file? npm run deck -- upload <file.pptx|.pdf> --title "…"')
       const d = await uploadDeck({ file: path.resolve(arg), title, deck: deckOpt }, opts, (s) => console.log(s))
       console.log(`\n${deckOpt ? 'Updated' : 'Added'} "${d.title}" (${d.pages} slides). Deck id: ${d.id}`)
-      if (!deckOpt) console.log(`Make a link: npm run deck -- link ${d.id} --note "who it's for"${opts.local ? ' --local' : ''}`)
+      if (!deckOpt) console.log(`Make its link: npm run deck -- link ${d.id}${opts.local ? ' --local' : ''}`)
       break
     }
     case 'upload-site': {
       if (!arg) die('Which folder? npm run deck -- upload-site <folder> --title "…"  (or --deck <id>)')
       const d = await uploadSite({ dir: path.resolve(arg), title, deck: deckOpt }, opts, (s) => console.log(s))
       console.log(`\n${deckOpt ? 'Updated' : 'Added'} "${d.title}" (website, ${d.fileCount} files). Deck id: ${d.id}`)
-      if (!deckOpt) console.log(`Make a link: npm run deck -- link ${d.id} --note "who it's for"${opts.local ? ' --local' : ''}`)
+      if (!deckOpt) console.log(`Make its link: npm run deck -- link ${d.id}${opts.local ? ' --local' : ''}`)
       break
     }
     case 'decks': {
@@ -129,10 +133,10 @@ try {
       break
     }
     case 'link': {
-      const l = await addLink({ deck: arg, note, pass: passChoice() }, opts)
+      const l = await addLink({ deck: arg, code: codeOpt, note, pass: passChoice() }, opts)
       console.log(l.url)
-      if (l.pass) console.log(`Passphrase: ${l.pass}   (send it separately from the link)`)
-      else console.log('No passphrase: anyone with this link can open the deck.')
+      if (l.pass) console.log(`Passphrase: ${l.pass}   (this is what keeps the deck private)`)
+      else console.log('No passphrase: this address is guessable, so the deck is effectively public.')
       break
     }
     case 'passphrase': {
@@ -152,7 +156,7 @@ try {
       if (links.length === 0) console.log('No links yet.')
       for (const l of links) {
         const deck = titles[l.deck] ? `"${titles[l.deck]}"` : `${l.deck} (deck deleted)`
-        const pass = l.pass ? `passphrase ${l.pass}` : 'no passphrase'
+        const pass = l.pass ? `passphrase ${l.pass}` : 'NO PASSPHRASE — effectively public'
         console.log(`${l.disabled ? 'OFF' : 'on '}  ${deck}${l.note ? `  for ${l.note}` : ''}\n     ${l.url}\n     ${pass}, created ${day(l.created)}`)
       }
       break
@@ -172,16 +176,17 @@ try {
       console.log('It stops opening within about a minute everywhere.')
       break
     }
-    case 'regenerate': {
+    case 'rename-link': {
+      if (!arg2) die('Usage: npm run deck -- rename-link <code> <new-code>')
       const l = await findLink(arg, opts)
-      const next = await regenerateLink(l.code, opts)
-      console.log(`New link${l.note ? ` for ${l.note}` : ''}: ${next.url}`)
+      const next = await renameLink(l.code, arg2, opts)
+      console.log(`Moved ${l.code} to ${next.url}`)
       if (next.pass) console.log(`Passphrase (unchanged): ${next.pass}`)
-      console.log('The old link stops working within about a minute everywhere.')
+      console.log('The old address stops working within about a minute everywhere.')
       break
     }
     default:
-      die('Usage: npm run deck -- upload|upload-site|decks|rename|delete-deck|link|list|passphrase|disable|enable|remove|regenerate …  [--local]\nSee the top of scripts/deck.mjs.')
+      die('Usage: npm run deck -- upload|upload-site|decks|rename|delete-deck|link|list|passphrase|disable|enable|remove|rename-link …  [--local]\nSee the top of scripts/deck.mjs.')
   }
 } catch (err) {
   die(err.message)
