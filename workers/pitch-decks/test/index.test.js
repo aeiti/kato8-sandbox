@@ -364,10 +364,11 @@ test('deck summaries fit KV metadata and drop the file list', () => {
 const PASS = 'K7F2-9QXM-3BVT'
 
 /** A request with a Cookie header, and optionally a form body. */
-const fetchWith = (path, e, { cookie, form, method = 'GET', origin } = {}) => {
+const fetchWith = (path, e, { cookie, form, method = 'GET', origin, site } = {}) => {
   const headers = {}
   if (cookie) headers.Cookie = cookie
   if (origin) headers.Origin = origin
+  if (site) headers['Sec-Fetch-Site'] = site
   const body = form === undefined ? undefined : new URLSearchParams(form)
   return worker.fetch(new Request(`https://decks.test${path}`, { method, headers, body }), e)
 }
@@ -377,8 +378,16 @@ const cookieFrom = (res) => res.headers.get('Set-Cookie').split(';')[0]
 
 const lockedEnv = (over = {}) => env({ links: { [CODE]: { deck: DECK.id, pass: PASS, note: 'Jane' } }, ...over })
 
+/**
+ * What a real browser sends when the form is submitted: `Origin: null`,
+ * because every page here carries `Referrer-Policy: no-referrer`, plus
+ * `Sec-Fetch-Site: same-origin`. Every test below goes through this, so a
+ * check that refuses the browser's own shape fails the whole block.
+ */
 const unlock = async (code, e, pass = PASS) =>
-  fetchWith(`/d/${code}/__unlock`, e, { method: 'POST', form: { pass }, origin: 'https://decks.test' })
+  fetchWith(`/d/${code}/__unlock`, e, {
+    method: 'POST', form: { pass }, origin: 'null', site: 'same-origin',
+  })
 
 test('a link with a passphrase asks for it instead of showing the deck', async () => {
   const res = await get(`/d/${CODE}`, lockedEnv())
@@ -465,12 +474,30 @@ test('a passphrase typed loosely still opens the deck', async () => {
 
 test('unlocking is refused from another site, and for a link that does not exist', async () => {
   const e = lockedEnv()
-  const cross = await fetchWith(`/d/${CODE}/__unlock`, e, {
-    method: 'POST', form: { pass: PASS }, origin: 'https://evil.test',
-  })
-  assert.equal(cross.status, 404)
+  const post = (over) => fetchWith(`/d/${CODE}/__unlock`, e, { method: 'POST', form: { pass: PASS }, ...over })
+  // Sec-Fetch-Site settles it where the browser sends it...
+  assert.equal((await post({ origin: 'null', site: 'cross-site' })).status, 404)
+  assert.equal((await post({ origin: 'https://decks.test', site: 'cross-site' })).status, 404)
+  // ...and the Origin where it doesn't.
+  assert.equal((await post({ origin: 'https://evil.test' })).status, 404)
   assert.equal((await unlock('nosuchlinkcodeatall00', e)).status, 404)
   assert.equal((await unlock(CODE, env({ links: {} }))).status, 404)
+})
+
+test('the form\'s own post is accepted, opaque Origin and all', async () => {
+  // The regression that shipped: `Referrer-Policy: no-referrer` makes Chrome
+  // send `Origin: null` on a form navigation, which an Origin comparison
+  // reads as another site. curl sends no Origin at all and never saw it.
+  const e = lockedEnv()
+  const post = (over) => fetchWith(`/d/${CODE}/__unlock`, e, { method: 'POST', form: { pass: PASS }, ...over })
+  for (const over of [
+    { origin: 'null', site: 'same-origin' },  // Chrome submitting the form
+    { origin: 'https://decks.test', site: 'same-origin' },
+    { origin: 'null' },                       // no Sec-Fetch-Site to go on
+    {},                                       // curl, and anything older
+  ]) {
+    assert.equal((await post(over)).status, 303, JSON.stringify(over))
+  }
 })
 
 test('a switched-off link stays off even with the right passphrase', async () => {
