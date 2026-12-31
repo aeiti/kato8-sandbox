@@ -1,14 +1,14 @@
 # Pitch-deck Worker
 
-Unlisted links for sharing pitch decks with investors. Each link looks like
-`https://<worker-url>/d/q3Zk8V1nT0bXyR5mW2pLcA`, asks for the passphrase that
-was sent with it, and then opens a Kato.8-branded slide viewer: arrow keys,
-swipe, clicking either side of the slide, and full screen. There's no download
-button.
+Passphrase-protected links for sharing pitch decks with investors. Each link
+looks like `https://<worker-url>/d/last-light` — short enough to read out over
+a call — and asks for the deck's passphrase before opening a Kato.8-branded
+slide viewer: arrow keys, swipe, clicking either side of the slide, and full
+screen. There's no download button.
 
-Every investor gets their own link **and** their own passphrase, for one deck
-each, so a link can be switched off or its passphrase changed for one person
-without touching anyone else's.
+**One link and one passphrase per deck.** The address is a name, not a secret;
+the passphrase is what keeps the deck private. Send the address to whoever
+needs it, and the passphrase along with it.
 
 A deck is one of two kinds. **Slides** decks start as PowerPoint (`.pptx`,
 `.ppt`) or PDF files on this Mac. Uploading
@@ -24,28 +24,37 @@ the code. Here the decks and links live in two Cloudflare KV namespaces
 (`SLIDES` and `DECKS`; layout in `src/deck.js`), and the repo only holds the
 code that reads them.
 
-How the links stay private:
+How a deck stays private:
 
-- **Each link has its own passphrase** (see [Passphrases](#passphrases)),
-  so the link alone opens nothing: a forwarded URL lands on the passphrase
-  form. Send the link and the passphrase by different routes — the link in an
-  email, the passphrase in a text or over the phone.
-- Each code is 128 random bits, which is far too many to guess.
-- Nothing links to them, `robots.txt` disallows everything, and every
+- **The passphrase is the whole of it** (see [Passphrases](#passphrases)).
+  The address is meant to be guessable, so a deck with no passphrase is a
+  public deck. The panel marks those in orange, and `list` prints
+  "NO PASSPHRASE".
+- Until it's entered, the link shows only the form, and the deck's own files
+  (slides, a site's CSS and scripts) 404 like any unknown path — so a deck
+  can't be collected a piece at a time.
+- The form names neither the deck's title nor the note behind it. A guessed
+  address that happens to exist does show a form rather than the "not
+  available" page, so guessing can reveal that *something* lives at that
+  name — only that.
+- Nothing links to the decks, `robots.txt` disallows everything, and every
   response is marked `noindex`.
-- Slides are only served through a working link. **Switching a link off
-  takes about a minute:** Cloudflare caches each link for 60 seconds (KV's
-  minimum), so it keeps opening until then. The panel shows "Off in 45s"
-  while it spreads; deleting and regenerating behave the same. Someone who
-  already has the deck open keeps reading until they reload, and their
-  browser may keep slides or site files for up to five minutes.
-- A switched-off link, a deleted deck and a link that never existed all show
-  the same "not available" page.
-- A link made without a passphrase (**Passphrase** unticked, or `--no-pass`)
-  opens for anyone who has it, as every link did before passphrases. Links
-  made before then still work that way; give one a passphrase whenever you
-  like, its address doesn't change.
-- Whoever is reading can still screenshot a slide.
+- **Switching a link off takes about a minute:** Cloudflare caches each link
+  for 60 seconds (KV's minimum), so it keeps opening until then. The panel
+  shows "Off in 45s" while it spreads; deleting and renaming behave the same.
+  Someone who already has the deck open keeps reading until they reload, and
+  their browser may keep slides or site files for up to five minutes.
+- A switched-off link, a deleted deck and an address that never existed all
+  show the same "not available" page.
+- Whoever is reading can still screenshot a slide, and a website deck's code
+  is in their browser like any other site's.
+
+**Why one passphrase per deck rather than one per person:** one deck's
+passphrase is one thing to send, say over the phone and change — and changing
+it is a single action that shuts everyone out at once. The cost is that you
+can't shut out one viewer, and analytics counts a deck rather than a person.
+If that ever matters, make a second link to the same deck under another name
+(`--code`) with its own passphrase; everything below works per link.
 
 ## Passphrases
 
@@ -62,27 +71,31 @@ since its capitals and punctuation may be deliberate.
   and nothing to rotate.
 - **Changing a passphrase** therefore locks out everyone who used the old one,
   mid-read, as soon as the change spreads (about a minute) — without changing
-  the link's address, so you only have to send the new passphrase. Use this
-  when a passphrase has been passed around; use **Regenerate** when the *link*
-  has.
+  the link's address, so you only have to send the new passphrase. This is the
+  fix when a deck has been passed around further than you meant; changing the
+  address is not, since the address was never the secret.
 - **Where to see it:** the panel's Links tab shows every passphrase (click one
   to copy it), and `npm run deck -- list` prints them. They're stored as typed,
   so one can always be read back and sent again.
 - Unlocking is logged next to views (`unlocked` / `refused`), with the link's
   note, in the Cloudflare dashboard's Worker logs.
-- **Both halves have to leak** for a deck to leak. One on its own is useless.
+- **The passphrase is the one thing worth guarding.** Anyone who has it can
+  open the deck, and anyone who doesn't can't, whatever the address.
 
 ## Admin panel
 
 The easiest way to manage everything: run `npm run dev` in the sandbox root
 and open <http://localhost:5173/__decks> (also linked from `/__admin` and
 `/__bios`). There you can upload a deck, upload a new version, rename or
-delete it, and make, copy, switch off, annotate, regenerate and delete its
-links, and copy, change or remove each link's passphrase. Give each investor their own link, so you can switch one off without
-affecting the others. New links come with a passphrase; untick
-**Passphrase** on the form for one that opens on its own. **Regenerate** (after a confirm) gives a link a new
-address for the same deck and note, and the old address stops working: use
-it when a link has been forwarded. Send the investor the new one.
+delete it, and make, copy, switch off, annotate and delete its link, and copy,
+change or remove its passphrase.
+
+**+ New link** fills the address in from the deck you choose — `last-light`
+gets `/d/last-light` — and you can type another name over it. New links come
+with a passphrase; untick **Passphrase** only for a deck you don't mind
+strangers reading. **Change the address…** in a link's ⋯ menu moves it to
+another name, keeping the deck, note and passphrase; the old address stops
+working within a minute.
 
 Each deck's preview is its first slide, or a website's top-level
 `thumbnail.jpg` (or `thumbnail.png`, `og.jpg`); without one it shows "No
@@ -177,12 +190,13 @@ Measurement Protocol (`src/analytics.js`).
   `main > section[data-n]` with an `id` and `data-label`), `deck_complete`,
   `fullscreen_on`, `outbound_click`, `deck_leave`. Time counts only while
   the tab is visible.
-- **Per investor:** each event carries `link_id`, the first 6 characters of
-  the link code, shown as "GA xxxxxx" on each link in `/__decks`. The code
-  itself and the link's note never reach Google; match ids to notes in the
-  panel.
+- **Per link:** each event carries `link_id`, the link's own name
+  (`last-light`), so GA reads without a lookup table. With one link per deck
+  that's the deck again rather than a person. The link's **note** never
+  reaches Google: GA's terms forbid personal data, and a note may name an
+  investor.
 - **Added by the Worker, not the page:** `deck`, `deck_version`, `deck_kind`,
-  `slide_total`, a code-free `page_location` (`/deck/<deck-id>`), and rough
+  `slide_total`, a tidied `page_location` (`/deck/<deck-id>`), and rough
   location from Cloudflare.
 - Website decks need no changes: the Worker adds the script to their entry
   page.
@@ -222,27 +236,34 @@ npm run deck -- decks                                    # decks, kind, size, li
 npm run deck -- rename last-light --title "Last Light (Seed)"
 npm run deck -- delete-deck last-light --yes             # deck, slides or files, and its links
 
-npm run deck -- link last-light --note "Jane, Acme Ventures"   # prints the link and its passphrase
-npm run deck -- link last-light --pass "Seed Round 2027"       # choose the passphrase
-npm run deck -- link last-light --no-pass                      # a link that opens on its own
+npm run deck -- link last-light                          # /d/last-light + a passphrase
+npm run deck -- link last-light --code demo              # /d/demo instead
+npm run deck -- link last-light --pass "Seed Round 2027" # choose the passphrase
+npm run deck -- link last-light --no-pass                # a public deck
 npm run deck -- list                                     # every link, on/off, note, passphrase
-npm run deck -- passphrase q3Zk8V                        # a new passphrase, same link
-npm run deck -- passphrase q3Zk8V --pass "…"             # or choose it
-npm run deck -- passphrase q3Zk8V --no-pass              # remove it
-npm run deck -- disable q3Zk8V                           # code or unique prefix
-npm run deck -- enable q3Zk8V
-npm run deck -- remove q3Zk8V                            # deletes the link for good
-npm run deck -- regenerate q3Zk8V                        # new address, old one stops
+npm run deck -- passphrase last-light                    # a new passphrase, same address
+npm run deck -- passphrase last-light --pass "…"         # or choose it
+npm run deck -- passphrase last-light --no-pass          # remove it (makes the deck public)
+npm run deck -- disable last-light                       # code or unique prefix
+npm run deck -- enable last-light
+npm run deck -- remove last-light                        # deletes the link for good
+npm run deck -- rename-link last-light demo              # new address, old one stops
 ```
+
+`link` takes the deck's own id as the address unless `--code` says otherwise,
+so the usual case is one command per deck and no name to invent. An address is
+lowercase letters, digits and single hyphens, 40 characters at most.
 
 The title is shown on a slides deck's page (a website shows its own), but
 never on the passphrase form, which says nothing about the deck at all. The
-note is only for you: it shows in the panel, in `list`, and in the view logs. Add `--local` to any command to use
-the local store.
+note is only for you: it shows in the panel, in `list`, and in the view logs.
+Add `--local` to any command to use the local store.
 
-**Who viewed what:** each page view is logged with the deck and the link's
-note. Check the Cloudflare dashboard under **Workers → kato8-pitch-decks →
-Logs**, or run `npx wrangler tail`.
+**Who viewed what:** each page view is logged with the address, the deck and
+the note. With one link per deck that's a count of views, not of people —
+there's nothing to tell two readers of the same deck apart. Check the
+Cloudflare dashboard under **Workers → kato8-pitch-decks → Logs**, or run
+`npx wrangler tail`.
 
 ## Local development
 
