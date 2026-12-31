@@ -162,8 +162,7 @@ export function wantsPage(deck, rest) {
 async function submitPass(request, env, code, origin) {
   // A cross-site form post can only submit a passphrase its author already
   // knows, but there's no reason to accept one.
-  const from = request.headers.get('Origin')
-  if (from && from !== origin) return notFound()
+  if (isCrossSite(request, origin)) return notFound()
   if (Number(request.headers.get('Content-Length') || 0) > 4096) return notFound()
 
   const found = await lookup(env, code)
@@ -183,6 +182,27 @@ async function submitPass(request, env, code, origin) {
   logGate(code, found.deck, found.link, 'unlocked')
   const secure = new URL(request.url).protocol === 'https:'
   return redirectTo(landingFor(code, found.deck), await unlockCookie(code, found.link.pass, { secure }))
+}
+
+/**
+ * Is this submission from another site?
+ *
+ * Not simply an Origin check. Chrome sends `Origin: null` on a form
+ * navigation whenever the page it came from was served with
+ * `Referrer-Policy: no-referrer` — which BASE_HEADERS puts on every response
+ * here — so the passphrase form's own posts arrive from an opaque origin and
+ * an Origin comparison alone refuses every one of them.
+ *
+ * Sec-Fetch-Site is what actually distinguishes the cases, and every browser
+ * that sends `Origin: null` for this reason sends it. Where it's missing
+ * (curl, an older browser) fall back to the Origin, still treating the
+ * opaque "null" as unknown rather than as a mismatch.
+ */
+export function isCrossSite(request, origin) {
+  const site = request.headers.get('Sec-Fetch-Site')
+  if (site) return site !== 'same-origin'
+  const from = request.headers.get('Origin')
+  return Boolean(from) && from !== 'null' && from !== origin
 }
 
 function redirectTo(location, cookie) {
